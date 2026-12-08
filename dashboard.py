@@ -619,6 +619,10 @@ if not getattr(sys, 'testing', False):
                     ui_config["target_gross_income"] = ui_config["target_net_income"]
                 config.update(ui_config)
                 profile_loaded_name = f"Uploaded File: {uploaded_file.name}"
+                upload_sig = f"{uploaded_file.name}:{uploaded_file.size}"
+                if st.session_state.get("last_upload_sig") != upload_sig:
+                    st.session_state.pop("inputs", None)
+                    st.session_state["last_upload_sig"] = upload_sig
                 st.success("Profile successfully applied!")
             except Exception as e:
                 st.error(f"Failed to read JSON file: {e}")
@@ -718,819 +722,558 @@ if not getattr(sys, 'testing', False):
 
     with tab1:
         # ==========================================
-        # SECTION 1: GLOBAL CONTROLS & ACCOUNT CONFIGURATION
+        # PERSISTENT INPUT STATE (SURVIVES TAB SWITCHES)
         # ==========================================
-        st.header("1. Global Controls & Account Configuration")
+        if "inputs" not in st.session_state:
+            default_p1_pia = int(estimate_pia(float(config["p1_salary"]) + float(config.get("p1_bonus", 0.0))))
+            default_p2_pia = int(estimate_pia(float(config["p2_salary"]) + float(config.get("p2_bonus", 0.0))))
+            st.session_state["inputs"] = {
+                "num_people": str(config.get("num_people", "2 People")),
+                "use_smile_model": bool(config.get("use_smile_model", True)),
+                "use_cpi": bool(config.get("use_cpi", False)),
+                "cpi_rate": float(config.get("cpi_rate", 2.5)),
+                "use_irmaa": bool(config.get("use_irmaa", False)),
+                "show_trad_401k": bool(config.get("show_trad_401k", True)),
+                "show_trad_ira": bool(config.get("show_trad_ira", True)),
+                "show_roth_401k": bool(config.get("show_roth_401k", True)),
+                "show_roth_ira": bool(config.get("show_roth_ira", True)),
+                "show_brokerage": bool(config.get("show_brokerage", True)),
+                "p1_salary": float(config["p1_salary"]),
+                "p1_bonus": float(config.get("p1_bonus", 0.0)),
+                "p1_annual_raise": float(config.get("p1_annual_raise", 2.5)),
+                "p2_salary": float(config["p2_salary"]),
+                "p2_bonus": float(config.get("p2_bonus", 0.0)),
+                "p2_annual_raise": float(config.get("p2_annual_raise", 2.5)),
+                "current_age": int(config["current_age"]),
+                "retire_age": int(config["retire_age"]),
+                "target_lifespan": int(config["target_lifespan"]),
+                "target_gross_income": int(config["target_gross_income"]),
+                "use_ss": bool(config.get("use_ss", True)),
+                "ss_payout_scenario": str(config.get("ss_payout_scenario", "100% (Scheduled Benefits)")),
+                "p1_fra_benefit": int(config.get("p1_fra_benefit", default_p1_pia)),
+                "p1_ss_age": int(config.get("p1_ss_age", 67)),
+                "p2_fra_benefit": int(config.get("p2_fra_benefit", default_p2_pia)),
+                "p2_ss_age": int(config.get("p2_ss_age", 67)),
+                "asset_strategy": str(config.get("asset_strategy", "Unified Portfolio")),
+                "preset_choice": "Custom Inputs",
+                "pre_ret_return": float(config.get("pre_ret_return", 7.0)),
+                "post_ret_return": float(config.get("post_ret_return", 4.0)),
+                "unified_glide_profile": str(config.get("unified_glide_profile", "Safe (Standard TDF)")),
+                "pre_ret_trad": float(config.get("pre_ret_trad", 6.0)),
+                "post_ret_trad": float(config.get("post_ret_trad", 3.5)),
+                "trad_glide_profile": str(config.get("trad_glide_profile", "Safe (Standard TDF)")),
+                "pre_ret_roth": float(config.get("pre_ret_roth", 8.5)),
+                "post_ret_roth": float(config.get("post_ret_roth", 6.0)),
+                "roth_glide_profile": str(config.get("roth_glide_profile", "Delayed (Roth Heritage)")),
+                "pre_ret_brok": float(config.get("pre_ret_brok", 7.5)),
+                "post_ret_brok": float(config.get("post_ret_brok", 5.0)),
+                "brok_glide_profile": str(config.get("brok_glide_profile", "Moderate (Taxable Bridge)")),
+                "p1_trad_401k_start": float(config["p1_trad_401k_start"]),
+                "p1_trad_401k_cont": float(config["p1_trad_401k_cont"]),
+                "p1_trad_401k_match": float(config["p1_trad_401k_match"]),
+                "p1_trad_401k_flat": float(config["p1_trad_401k_flat"]),
+                "p1_trad_ira_start": float(config["p1_trad_ira_start"]),
+                "p1_trad_ira_mo": float(config["p1_trad_ira_mo"]),
+                "p2_trad_401k_start": float(config["p2_trad_401k_start"]),
+                "p2_trad_401k_cont": float(config["p2_trad_401k_cont"]),
+                "p2_trad_401k_match": float(config["p2_trad_401k_match"]),
+                "p2_trad_401k_flat": float(config["p2_trad_401k_flat"]),
+                "p2_trad_ira_start": float(config["p2_trad_ira_start"]),
+                "p2_trad_ira_mo": float(config["p2_trad_ira_mo"]),
+                "p1_roth_401k_start": float(config["p1_roth_401k_start"]),
+                "p1_roth_401k_cont": float(config["p1_roth_401k_cont"]),
+                "p1_roth_401k_match": float(config.get("p1_roth_401k_match", 0.0)),
+                "p1_rollover_roth_at_retire": bool(config.get("p1_rollover_roth_at_retire", True)),
+                "p1_roth_ira_start": float(config["p1_roth_ira_start"]),
+                "p1_roth_ira_mo": float(config["p1_roth_ira_mo"]),
+                "p2_roth_401k_start": float(config["p2_roth_401k_start"]),
+                "p2_roth_401k_cont": float(config["p2_roth_401k_cont"]),
+                "p2_roth_401k_match": float(config.get("p2_roth_401k_match", 0.0)),
+                "p2_rollover_roth_at_retire": bool(config.get("p2_rollover_roth_at_retire", True)),
+                "p2_roth_ira_start": float(config["p2_roth_ira_start"]),
+                "p2_roth_ira_mo": float(config["p2_roth_ira_mo"]),
+                "p1_brok_start": float(config["p1_brok_start"]),
+                "p1_brok_mo": float(config["p1_brok_mo"]),
+                "p2_brok_start": float(config["p2_brok_start"]),
+                "p2_brok_mo": float(config["p2_brok_mo"]),
+            }
 
-        cfg_col1, cfg_col2 = st.columns(2)
+        inp = st.session_state["inputs"]
 
-        with cfg_col1:
-            st.subheader("Household & Spending Rules")
-            num_people_choice = st.radio(
-                "Household Setup",
-                options=["1 Person", "2 People"],
-                index=1 if config.get("num_people", "2 People") == "2 People" else 0,
-                horizontal=True,
-                help="Select whether this plan models a single filer or a married couple filing jointly (MFJ)."
-            )
-            is_single = (num_people_choice == "1 Person")
-
-            use_smile_model = st.checkbox(
-                "Use Retirement Spending Smile",
-                value=bool(config.get("use_smile_model", True)),
-                help="Modulates annual spending through Go-Go, Slow-Go, and Care phases to model real-world spending declines."
-            )
-
-            use_cpi = st.checkbox(
-                "Model Inflation (Nominal Dollars & CPI)",
-                value=bool(config.get("use_cpi", False)),
-                help="Converts Real Returns to Nominal Returns, exponentially inflates spending, and indexes IRS tax brackets to prevent artificial bracket creep."
-            )
-
-            cpi_rate = st.number_input(
-                "CPI Inflation Rate (%)",
-                value=float(config.get("cpi_rate", 2.5)),
-                step=0.1,
-                help="Expected annual inflation rate applied to the tax code and living expenses."
-            ) / 100.0 if use_cpi else 0.0
-
-            use_irmaa = st.checkbox(
-                "Calculate Medicare IRMAA Surcharges (Age 65+)",
-                value=bool(config.get("use_irmaa", False)),
-                help="Evaluates your MAGI against Medicare cliffs and deducts required surcharges for Part B and Part D."
-            )
-
-        with cfg_col2:
-            st.subheader("Active Account Types")
-            st.caption(
-                "Toggle which accounts your household contributes to. Turning off an account zeroes its accumulation inputs and hides it from the setup sections, while still allowing the retirement model to sweep surplus funds into Roth or Taxable buckets."
-            )
-
-            acc_c1, acc_c2 = st.columns(2)
-
-            with acc_c1:
-                show_trad_401k = st.checkbox(
-                    "Traditional 401(k)",
-                    value=bool(config.get("show_trad_401k", True)),
-                    help="Uncheck to hide and zero all Traditional 401(k) starting balances and payroll contributions."
-                )
-                show_trad_ira = st.checkbox(
-                    "Traditional IRA",
-                    value=bool(config.get("show_trad_ira", True)),
-                    help="Uncheck to hide and zero all Traditional IRA starting balances and monthly savings."
-                )
-                show_brokerage = st.checkbox(
-                    "Taxable Brokerage",
-                    value=bool(config.get("show_brokerage", True)),
-                    help="Uncheck to hide and zero all initial Non-Qualified Brokerage balances and savings."
-                )
-
-            with acc_c2:
-                show_roth_401k = st.checkbox(
-                    "Roth 401(k)",
-                    value=bool(config.get("show_roth_401k", True)),
-                    help="Uncheck to hide and zero all designated Roth 401(k) starting balances and payroll contributions."
-                )
-                show_roth_ira = st.checkbox(
-                    "Roth IRA",
-                    value=bool(config.get("show_roth_ira", True)),
-                    help="Uncheck to hide and zero all Roth IRA starting balances and monthly savings."
-                )
-
-        st.markdown("---")
-
-        # ==========================================
-        # SECTION 2: BASE SALARIES
-        # ==========================================
-        st.header("2. Base Salaries")
-
-        col2a, col2b = st.columns(2)
-
-        with col2a:
-            p1_salary = st.number_input(
-                "Person 1 Salary ($)",
-                value=float(config["p1_salary"]),
-                step=5000.0,
-                help="Gross annual salary for Person 1."
-            )
-
-            p1_bonus = st.number_input(
-                "Person 1 Annual Bonus ($)",
-                value=float(config.get("p1_bonus", 0.0)),
-                step=1000.0,
-                help="Expected annual cash bonus (non-401k eligible) for Person 1."
-            )
-
-            p1_annual_raise = st.number_input(
-                "P1 Annual Raise (%)",
-                value=float(config.get("p1_annual_raise", 2.5)),
-                step=0.1,
-                help="Expected annual percentage increase in wage income for Person 1."
-            ) / 100.0
-
-        with col2b:
-            p2_salary = st.number_input(
-                "Person 2 Salary ($)",
-                value=float(config["p2_salary"]),
-                step=5000.0,
-                disabled=is_single,
-                help="Gross annual salary for Person 2."
-            )
-
-            p2_bonus = st.number_input(
-                "Person 2 Annual Bonus ($)",
-                value=float(config.get("p2_bonus", 0.0)),
-                step=1000.0,
-                disabled=is_single,
-                help="Expected annual cash bonus (non-401k eligible) for Person 2."
-            )
-
-            p2_annual_raise = st.number_input(
-                "P2 Annual Raise (%)",
-                value=float(config.get("p2_annual_raise", 2.5)),
-                step=0.1,
-                disabled=is_single,
-                help="Expected annual percentage increase in wage income for Person 2."
-            ) / 100.0
-
-        st.markdown("<br>", unsafe_allow_html=True)
+        if "active_input_tab" not in st.session_state:
+            st.session_state["active_input_tab"] = None
 
         # ==========================================
-        # SECTION 3: MACRO ASSUMPTIONS & GOALS
+        # DYNAMIC TOP INPUT TABS (ONE OPEN AT A TIME)
         # ==========================================
-        st.header("3. Macro Assumptions & Goals")
+        input_tabs = [
+            ("global", "⚙️ Global & Accounts"),
+            ("salaries", "💵 Salaries"),
+            ("macro", "🎯 Macro, SS & Returns"),
+        ]
+        if inp["show_trad_401k"] or inp["show_trad_ira"]:
+            input_tabs.append(("pretax", "🏦 Pre-Tax (401k/IRA)"))
+        if inp["show_roth_401k"] or inp["show_roth_ira"]:
+            input_tabs.append(("posttax", "🛡️ Post-Tax (Roth)"))
+        if inp["show_brokerage"]:
+            input_tabs.append(("brokerage", "📈 Taxable (Brokerage)"))
 
-        mac1, mac2, mac3, mac4 = st.columns(4)
+        valid_tab_keys = [k for k, _ in input_tabs]
+        if st.session_state["active_input_tab"] not in valid_tab_keys:
+            st.session_state["active_input_tab"] = None
 
-        with mac1:
-            current_age = st.number_input(
-                "Current Age",
-                value=int(config["current_age"]),
-                step=1,
-                help="Current age of the primary earner for timeline tracking."
-            )
+        nav_cols = st.columns(len(input_tabs))
+        for idx, (tab_key, tab_label) in enumerate(input_tabs):
+            is_active = st.session_state["active_input_tab"] == tab_key
+            with nav_cols[idx]:
+                if st.button(
+                        tab_label,
+                        key=f"nav_{tab_key}",
+                        type="primary" if is_active else "secondary",
+                        use_container_width=True
+                ):
+                    st.session_state["active_input_tab"] = None if is_active else tab_key
+                    st.rerun()
 
-        with mac2:
-            retire_age = st.number_input(
-                "Retirement Age",
-                value=int(config["retire_age"]),
-                step=1,
-                help="Age when you stop working and begin drawing from your portfolio."
-            )
+        active_tab = st.session_state["active_input_tab"]
+        is_single = (inp["num_people"] == "1 Person")
 
-        with mac3:
-            target_lifespan = st.number_input(
-                "Target Lifespan",
-                value=int(config["target_lifespan"]),
-                step=1,
-                help="Terminal simulation age where balances are evaluated for depletion or preservation."
-            )
+        if active_tab is not None:
+            with st.container(border=True):
+                hdr_col, close_col = st.columns([8, 1])
+                with close_col:
+                    if st.button("✕ Close", key="close_input_tab", use_container_width=True):
+                        st.session_state["active_input_tab"] = None
+                        st.rerun()
 
-        with mac4:
-            target_gross_income = st.number_input(
-                "Target Gross Ret. Spend ($)",
-                value=int(config["target_gross_income"]),
-                step=5000,
-                help="Target gross annual retirement spending (in today's dollars)."
-            )
+                if active_tab == "global":
+                    with hdr_col:
+                        st.subheader("Global Controls & Account Configuration")
+                    cfg_col1, cfg_col2 = st.columns(2)
 
-        st.markdown("### Social Security Benefits")
+                    with cfg_col1:
+                        st.markdown("**Household & Spending Rules**")
+                        inp["num_people"] = st.radio(
+                            "Household Setup",
+                            options=["1 Person", "2 People"],
+                            index=1 if inp["num_people"] == "2 People" else 0,
+                            horizontal=True,
+                            help="Select whether this plan models a single filer or a married couple filing jointly (MFJ)."
+                        )
+                        is_single = (inp["num_people"] == "1 Person")
 
-        use_ss = st.checkbox(
-            "Enable Social Security Modeling",
-            value=bool(config.get("use_ss", True)),
-            help="Toggle to completely exclude Social Security from your retirement cash flows."
+                        inp["use_smile_model"] = st.checkbox(
+                            "Use Retirement Spending Smile",
+                            value=inp["use_smile_model"],
+                            help="Modulates annual spending through Go-Go, Slow-Go, and Care phases to model real-world spending declines."
+                        )
+
+                        inp["use_cpi"] = st.checkbox(
+                            "Model Inflation (Nominal Dollars & CPI)",
+                            value=inp["use_cpi"],
+                            help="Converts Real Returns to Nominal Returns, exponentially inflates spending, and indexes IRS tax brackets to prevent artificial bracket creep."
+                        )
+
+                        if inp["use_cpi"]:
+                            inp["cpi_rate"] = st.number_input(
+                                "CPI Inflation Rate (%)",
+                                value=float(inp["cpi_rate"]),
+                                step=0.1,
+                                help="Expected annual inflation rate applied to the tax code and living expenses."
+                            )
+
+                        inp["use_irmaa"] = st.checkbox(
+                            "Calculate Medicare IRMAA Surcharges (Age 65+)",
+                            value=inp["use_irmaa"],
+                            help="Evaluates your MAGI against Medicare cliffs and deducts required surcharges for Part B and Part D."
+                        )
+
+                    with cfg_col2:
+                        st.markdown("**Active Account Types**")
+                        st.caption("Toggle which accounts your household contributes to.")
+                        acc_c1, acc_c2 = st.columns(2)
+                        with acc_c1:
+                            inp["show_trad_401k"] = st.checkbox("Traditional 401(k)", value=inp["show_trad_401k"])
+                            inp["show_trad_ira"] = st.checkbox("Traditional IRA", value=inp["show_trad_ira"])
+                            inp["show_brokerage"] = st.checkbox("Taxable Brokerage", value=inp["show_brokerage"])
+                        with acc_c2:
+                            inp["show_roth_401k"] = st.checkbox("Roth 401(k)", value=inp["show_roth_401k"])
+                            inp["show_roth_ira"] = st.checkbox("Roth IRA", value=inp["show_roth_ira"])
+
+                elif active_tab == "salaries":
+                    with hdr_col:
+                        st.subheader("Base Salaries")
+                    col2a, col2b = st.columns(2)
+
+                    with col2a:
+                        st.markdown("**Person 1**")
+                        inp["p1_salary"] = st.number_input("Person 1 Salary ($)", value=float(inp["p1_salary"]),
+                                                           step=5000.0)
+                        inp["p1_bonus"] = st.number_input("Person 1 Annual Bonus ($)", value=float(inp["p1_bonus"]),
+                                                          step=1000.0)
+                        inp["p1_annual_raise"] = st.number_input("P1 Annual Raise (%)",
+                                                                 value=float(inp["p1_annual_raise"]), step=0.1)
+
+                    with col2b:
+                        st.markdown("**Person 2**")
+                        inp["p2_salary"] = st.number_input("Person 2 Salary ($)", value=float(inp["p2_salary"]),
+                                                           step=5000.0, disabled=is_single)
+                        inp["p2_bonus"] = st.number_input("Person 2 Annual Bonus ($)", value=float(inp["p2_bonus"]),
+                                                          step=1000.0, disabled=is_single)
+                        inp["p2_annual_raise"] = st.number_input("P2 Annual Raise (%)",
+                                                                 value=float(inp["p2_annual_raise"]), step=0.1,
+                                                                 disabled=is_single)
+
+                elif active_tab == "macro":
+                    with hdr_col:
+                        st.subheader("Macro Assumptions, Social Security & Returns")
+                    mac1, mac2, mac3, mac4 = st.columns(4)
+                    with mac1:
+                        inp["current_age"] = int(st.number_input("Current Age", value=int(inp["current_age"]), step=1))
+                    with mac2:
+                        inp["retire_age"] = int(st.number_input("Retirement Age", value=int(inp["retire_age"]), step=1))
+                    with mac3:
+                        inp["target_lifespan"] = int(
+                            st.number_input("Target Lifespan", value=int(inp["target_lifespan"]), step=1))
+                    with mac4:
+                        inp["target_gross_income"] = int(
+                            st.number_input("Target Gross Ret. Spend ($)", value=int(inp["target_gross_income"]),
+                                            step=5000))
+
+                    macro_left, macro_right = st.columns(2)
+
+                    with macro_left:
+                        st.markdown("#### Social Security Benefits")
+                        inp["use_ss"] = st.checkbox("Enable Social Security Modeling", value=inp["use_ss"])
+
+                        if inp["use_ss"]:
+                            ss_opts = ["100% (Scheduled Benefits)", "78% (2032 SSA Depletion Cut)",
+                                       "74% (2032 CBO Depletion Cut)"]
+                            inp["ss_payout_scenario"] = st.selectbox(
+                                "Benefit Payout Projection",
+                                ss_opts,
+                                index=ss_opts.index(inp["ss_payout_scenario"]) if inp[
+                                                                                      "ss_payout_scenario"] in ss_opts else 0
+                            )
+                            ss_mult_preview = 1.0 if "100%" in inp["ss_payout_scenario"] else (
+                                0.78 if "78%" in inp["ss_payout_scenario"] else 0.74)
+
+                            ss_c1, ss_c2 = st.columns(2)
+                            with ss_c1:
+                                inp["p1_fra_benefit"] = int(
+                                    st.number_input("P1 FRA Base ($/mo)", value=int(inp["p1_fra_benefit"]), step=100))
+                                inp["p1_ss_age"] = st.slider("P1 Claiming Age", 62, 70, int(inp["p1_ss_age"]))
+                                p1_final_mo = inp["p1_fra_benefit"] * calc_ss_multiplier(
+                                    inp["p1_ss_age"]) * ss_mult_preview
+                            with ss_c2:
+                                if not is_single:
+                                    inp["p2_fra_benefit"] = int(
+                                        st.number_input("P2 FRA Base ($/mo)", value=int(inp["p2_fra_benefit"]),
+                                                        step=100))
+                                    inp["p2_ss_age"] = st.slider("P2 Claiming Age", 62, 70, int(inp["p2_ss_age"]))
+                                    p2_final_mo = inp["p2_fra_benefit"] * calc_ss_multiplier(
+                                        inp["p2_ss_age"]) * ss_mult_preview
+                                else:
+                                    p2_final_mo = 0.0
+
+                            st.info(f"**Combined Initial Benefit:** \\${p1_final_mo + p2_final_mo:,.0f} / mo")
+
+                    with macro_right:
+                        st.markdown("#### Investment Returns & Asset Location")
+                        inp["asset_strategy"] = st.radio(
+                            "Return Assumption Strategy",
+                            ["Unified Portfolio", "Asset Location (By Tax Bucket)"],
+                            index=0 if inp["asset_strategy"] == "Unified Portfolio" else 1,
+                            horizontal=True
+                        )
+
+                        preset_opts = [
+                            "Custom Inputs",
+                            "Aggressive (100% Equities Everywhere)",
+                            "Standard Lifecycle (TDF & Taxable Bridge)"
+                        ]
+                        new_preset = st.selectbox(
+                            "Quick Load Presets",
+                            preset_opts,
+                            index=preset_opts.index(inp["preset_choice"]) if inp["preset_choice"] in preset_opts else 0
+                        )
+                        if new_preset != inp["preset_choice"]:
+                            inp["preset_choice"] = new_preset
+                            if new_preset == "Aggressive (100% Equities Everywhere)":
+                                inp.update({
+                                    "pre_ret_return": 7.5, "post_ret_return": 7.0,
+                                    "unified_glide_profile": "Delayed (Roth Heritage)",
+                                    "pre_ret_trad": 7.5, "post_ret_trad": 7.0,
+                                    "trad_glide_profile": "Delayed (Roth Heritage)",
+                                    "pre_ret_roth": 7.5, "post_ret_roth": 7.0,
+                                    "roth_glide_profile": "Delayed (Roth Heritage)",
+                                    "pre_ret_brok": 7.5, "post_ret_brok": 7.0,
+                                    "brok_glide_profile": "Delayed (Roth Heritage)",
+                                })
+                            elif new_preset == "Standard Lifecycle (TDF & Taxable Bridge)":
+                                inp.update({
+                                    "pre_ret_return": 7.0, "post_ret_return": 4.5,
+                                    "unified_glide_profile": "Safe (Standard TDF)",
+                                    "pre_ret_trad": 6.5, "post_ret_trad": 3.5,
+                                    "trad_glide_profile": "Safe (Standard TDF)",
+                                    "pre_ret_roth": 7.5, "post_ret_roth": 6.0,
+                                    "roth_glide_profile": "Delayed (Roth Heritage)",
+                                    "pre_ret_brok": 7.0, "post_ret_brok": 4.5,
+                                    "brok_glide_profile": "Moderate (Taxable Bridge)",
+                                })
+
+                        if inp["asset_strategy"] == "Unified Portfolio":
+                            u_c1, u_c2, u_c3 = st.columns(3)
+                            with u_c1:
+                                inp["pre_ret_return"] = st.number_input("Pre-Ret Return (%)",
+                                                                        value=float(inp["pre_ret_return"]), step=0.1)
+                            with u_c2:
+                                inp["post_ret_return"] = st.number_input("Post-Ret Return (%)",
+                                                                         value=float(inp["post_ret_return"]), step=0.1)
+                            with u_c3:
+                                inp["unified_glide_profile"] = st.selectbox(
+                                    "Glide Profile",
+                                    GLIDE_OPTIONS,
+                                    index=GLIDE_OPTIONS.index(inp["unified_glide_profile"])
+                                )
+                        else:
+                            al1, al2, al3 = st.columns(3)
+                            with al1:
+                                st.markdown("**Pre-Tax (Trad)**")
+                                inp["pre_ret_trad"] = st.number_input("Pre-Ret (%) ", value=float(inp["pre_ret_trad"]),
+                                                                      step=0.1)
+                                inp["post_ret_trad"] = st.number_input("Post-Ret (%) ",
+                                                                       value=float(inp["post_ret_trad"]), step=0.1)
+                                inp["trad_glide_profile"] = st.selectbox("Trad Glide", GLIDE_OPTIONS,
+                                                                         index=GLIDE_OPTIONS.index(
+                                                                             inp["trad_glide_profile"]))
+                            with al2:
+                                st.markdown("**Post-Tax (Roth)**")
+                                inp["pre_ret_roth"] = st.number_input("Pre-Ret (%)  ", value=float(inp["pre_ret_roth"]),
+                                                                      step=0.1)
+                                inp["post_ret_roth"] = st.number_input("Post-Ret (%)  ",
+                                                                       value=float(inp["post_ret_roth"]), step=0.1)
+                                inp["roth_glide_profile"] = st.selectbox("Roth Glide", GLIDE_OPTIONS,
+                                                                         index=GLIDE_OPTIONS.index(
+                                                                             inp["roth_glide_profile"]))
+                            with al3:
+                                st.markdown("**Taxable (Brok)**")
+                                inp["pre_ret_brok"] = st.number_input("Pre-Ret (%)   ",
+                                                                      value=float(inp["pre_ret_brok"]), step=0.1)
+                                inp["post_ret_brok"] = st.number_input("Post-Ret (%)   ",
+                                                                       value=float(inp["post_ret_brok"]), step=0.1)
+                                inp["brok_glide_profile"] = st.selectbox("Brok Glide", GLIDE_OPTIONS,
+                                                                         index=GLIDE_OPTIONS.index(
+                                                                             inp["brok_glide_profile"]))
+
+                elif active_tab == "pretax":
+                    with hdr_col:
+                        st.subheader("Pre-Tax Accounts (Traditional 401k & IRA)")
+                    col3a, col3b = st.columns(2)
+                    with col3a:
+                        st.markdown("**Person 1**")
+                        if inp["show_trad_401k"]:
+                            inp["p1_trad_401k_start"] = st.number_input("P1 Trad 401(k) Start Bal",
+                                                                        value=float(inp["p1_trad_401k_start"]),
+                                                                        step=10000.0)
+                            inp["p1_trad_401k_cont"] = st.number_input("P1 Trad 401(k) Contrib (%)",
+                                                                       value=float(inp["p1_trad_401k_cont"]), step=1.0)
+                            inp["p1_trad_401k_match"] = st.number_input("P1 Trad 401(k) Match (%)",
+                                                                        value=float(inp["p1_trad_401k_match"]),
+                                                                        step=1.0)
+                            inp["p1_trad_401k_flat"] = st.number_input("P1 401(k) Flat Bonus/Yr ($)",
+                                                                       value=float(inp["p1_trad_401k_flat"]),
+                                                                       step=1000.0)
+                        if inp["show_trad_ira"]:
+                            inp["p1_trad_ira_start"] = st.number_input("P1 Trad IRA Start Bal",
+                                                                       value=float(inp["p1_trad_ira_start"]),
+                                                                       step=5000.0)
+                            inp["p1_trad_ira_mo"] = st.number_input("P1 Trad IRA Monthly ($)",
+                                                                    value=float(inp["p1_trad_ira_mo"]), step=100.0)
+
+                    with col3b:
+                        st.markdown("**Person 2**")
+                        if inp["show_trad_401k"]:
+                            inp["p2_trad_401k_start"] = st.number_input("P2 Trad 401(k) Start Bal",
+                                                                        value=float(inp["p2_trad_401k_start"]),
+                                                                        step=10000.0, disabled=is_single)
+                            inp["p2_trad_401k_cont"] = st.number_input("P2 Trad 401(k) Contrib (%)",
+                                                                       value=float(inp["p2_trad_401k_cont"]), step=1.0,
+                                                                       disabled=is_single)
+                            inp["p2_trad_401k_match"] = st.number_input("P2 Trad 401(k) Match (%)",
+                                                                        value=float(inp["p2_trad_401k_match"]),
+                                                                        step=1.0, disabled=is_single)
+                            inp["p2_trad_401k_flat"] = st.number_input("P2 401(k) Flat Bonus/Yr ($)",
+                                                                       value=float(inp["p2_trad_401k_flat"]),
+                                                                       step=1000.0, disabled=is_single)
+                        if inp["show_trad_ira"]:
+                            inp["p2_trad_ira_start"] = st.number_input("P2 Trad IRA Start Bal",
+                                                                       value=float(inp["p2_trad_ira_start"]),
+                                                                       step=5000.0, disabled=is_single)
+                            inp["p2_trad_ira_mo"] = st.number_input("P2 Trad IRA Monthly ($)",
+                                                                    value=float(inp["p2_trad_ira_mo"]), step=100.0,
+                                                                    disabled=is_single)
+
+                elif active_tab == "posttax":
+                    with hdr_col:
+                        st.subheader("Post-Tax Accounts (Roth 401k & IRA)")
+                    col4a, col4b = st.columns(2)
+                    with col4a:
+                        st.markdown("**Person 1**")
+                        if inp["show_roth_401k"]:
+                            inp["p1_roth_401k_start"] = st.number_input("P1 Roth 401(k) Start Bal",
+                                                                        value=float(inp["p1_roth_401k_start"]),
+                                                                        step=5000.0)
+                            inp["p1_roth_401k_cont"] = st.number_input("P1 Roth 401(k) Contrib (%)",
+                                                                       value=float(inp["p1_roth_401k_cont"]), step=1.0)
+                            inp["p1_roth_401k_match"] = st.number_input("P1 Roth 401(k) Match (%)",
+                                                                        value=float(inp["p1_roth_401k_match"]),
+                                                                        step=1.0)
+                            inp["p1_rollover_roth_at_retire"] = st.checkbox(
+                                "Roll P1 Roth 401(k) into Roth IRA at Retirement",
+                                value=bool(inp["p1_rollover_roth_at_retire"]))
+                        if inp["show_roth_ira"]:
+                            inp["p1_roth_ira_start"] = st.number_input("P1 Roth IRA Start Bal",
+                                                                       value=float(inp["p1_roth_ira_start"]),
+                                                                       step=5000.0)
+                            inp["p1_roth_ira_mo"] = st.number_input("P1 Roth IRA Monthly ($)",
+                                                                    value=float(inp["p1_roth_ira_mo"]), step=100.0)
+
+                    with col4b:
+                        st.markdown("**Person 2**")
+                        if inp["show_roth_401k"]:
+                            inp["p2_roth_401k_start"] = st.number_input("P2 Roth 401(k) Start Bal",
+                                                                        value=float(inp["p2_roth_401k_start"]),
+                                                                        step=5000.0, disabled=is_single)
+                            inp["p2_roth_401k_cont"] = st.number_input("P2 Roth 401(k) Contrib (%)",
+                                                                       value=float(inp["p2_roth_401k_cont"]), step=1.0,
+                                                                       disabled=is_single)
+                            inp["p2_roth_401k_match"] = st.number_input("P2 Roth 401(k) Match (%)",
+                                                                        value=float(inp["p2_roth_401k_match"]),
+                                                                        step=1.0, disabled=is_single)
+                            inp["p2_rollover_roth_at_retire"] = st.checkbox(
+                                "Roll P2 Roth 401(k) into Roth IRA at Retirement",
+                                value=bool(inp["p2_rollover_roth_at_retire"]), disabled=is_single)
+                        if inp["show_roth_ira"]:
+                            inp["p2_roth_ira_start"] = st.number_input("P2 Roth IRA Start Bal",
+                                                                       value=float(inp["p2_roth_ira_start"]),
+                                                                       step=5000.0, disabled=is_single)
+                            inp["p2_roth_ira_mo"] = st.number_input("P2 Roth IRA Monthly ($)",
+                                                                    value=float(inp["p2_roth_ira_mo"]), step=100.0,
+                                                                    disabled=is_single)
+
+                elif active_tab == "brokerage":
+                    with hdr_col:
+                        st.subheader("Taxable Accounts (Brokerage)")
+                    col5a, col5b = st.columns(2)
+                    with col5a:
+                        st.markdown("**Person 1**")
+                        inp["p1_brok_start"] = st.number_input("P1 Brokerage Start Bal",
+                                                               value=float(inp["p1_brok_start"]), step=5000.0)
+                        inp["p1_brok_mo"] = st.number_input("P1 Brokerage Monthly ($)", value=float(inp["p1_brok_mo"]),
+                                                            step=100.0)
+                    with col5b:
+                        st.markdown("**Person 2**")
+                        inp["p2_brok_start"] = st.number_input("P2 Brokerage Start Bal",
+                                                               value=float(inp["p2_brok_start"]), step=5000.0,
+                                                               disabled=is_single)
+                        inp["p2_brok_mo"] = st.number_input("P2 Brokerage Monthly ($)", value=float(inp["p2_brok_mo"]),
+                                                            step=100.0, disabled=is_single)
+
+        # ==========================================
+        # UNPACK PERSISTENT INPUTS FOR SIMULATION
+        # ==========================================
+        num_people_choice = inp["num_people"]
+        is_single = (num_people_choice == "1 Person")
+        use_smile_model = inp["use_smile_model"]
+        use_cpi = inp["use_cpi"]
+        cpi_rate = (inp["cpi_rate"] / 100.0) if use_cpi else 0.0
+        use_irmaa = inp["use_irmaa"]
+
+        show_trad_401k = inp["show_trad_401k"]
+        show_trad_ira = inp["show_trad_ira"]
+        show_roth_401k = inp["show_roth_401k"]
+        show_roth_ira = inp["show_roth_ira"]
+        show_brokerage = inp["show_brokerage"]
+
+        p1_salary = float(inp["p1_salary"])
+        p1_bonus = float(inp["p1_bonus"])
+        p1_annual_raise = float(inp["p1_annual_raise"]) / 100.0
+        p2_salary = float(inp["p2_salary"]) if not is_single else 0.0
+        p2_bonus = float(inp["p2_bonus"]) if not is_single else 0.0
+        p2_annual_raise = (float(inp["p2_annual_raise"]) / 100.0) if not is_single else 0.0
+
+        current_age = int(inp["current_age"])
+        retire_age = int(inp["retire_age"])
+        target_lifespan = int(inp["target_lifespan"])
+        target_gross_income = int(inp["target_gross_income"])
+
+        use_ss = bool(inp["use_ss"])
+        ss_payout_scenario = inp["ss_payout_scenario"] if use_ss else "100% (Scheduled Benefits)"
+        ss_multiplier_base = (
+            (1.0 if "100%" in ss_payout_scenario else (0.78 if "78%" in ss_payout_scenario else 0.74))
+            if use_ss else 0.0
         )
+        p1_fra_benefit = float(inp["p1_fra_benefit"]) if use_ss else 0.0
+        p1_ss_age = int(inp["p1_ss_age"]) if use_ss else 67
+        p2_fra_benefit = float(inp["p2_fra_benefit"]) if (use_ss and not is_single) else 0.0
+        p2_ss_age = int(inp["p2_ss_age"]) if (use_ss and not is_single) else 67
 
-        if use_ss:
-            ss_payout_scenario = st.selectbox(
-                "Benefit Payout Projection",
-                ["100% (Scheduled Benefits)", "78% (2032 SSA Depletion Cut)", "74% (2032 CBO Depletion Cut)"],
-                index=["100% (Scheduled Benefits)", "78% (2032 SSA Depletion Cut)", "74% (2032 CBO Depletion Cut)"].index(
-                    str(config.get("ss_payout_scenario", "100% (Scheduled Benefits)"))
-                ),
-                help="If the trust fund depletes in 2032 as projected, scheduled benefits will be statutorily reduced unless Congress intervenes. Select a haircut to stress-test your plan."
-            )
-
-            if "100%" in ss_payout_scenario:
-                ss_multiplier_base = 1.0
-            elif "78%" in ss_payout_scenario:
-                ss_multiplier_base = 0.78
-            else:
-                ss_multiplier_base = 0.74
-
-            ss_col1, ss_col2 = st.columns(2)
-
-            with ss_col1:
-                st.markdown("#### Person 1")
-                p1_est_pia = estimate_pia(p1_salary + p1_bonus)
-
-                p1_fra_benefit = st.number_input(
-                    "P1 FRA Base Benefit ($/mo)",
-                    value=int(config.get("p1_fra_benefit", int(p1_est_pia))),
-                    step=100,
-                    help=f"Your Primary Insurance Amount (PIA) at exactly age 67. Based on your current income of \\${(p1_salary + p1_bonus):,.0f}, an IRS Bend Point estimate is \\${int(p1_est_pia):,.0f}/mo. The engine uses this purely as a starting base—it will mathematically reduce or increase this amount based on your Claiming Age slider below."
-                )
-
-                p1_ss_age = st.slider(
-                    "P1 Claiming Age",
-                    62,
-                    70,
-                    int(config.get("p1_ss_age", 67)),
-                    help="Claiming early at 62 permanently reduces your check by 30%. Delaying to 70 earns 8% annual credits, permanently boosting your check by 24%."
-                )
-
-                p1_final_mo = p1_fra_benefit * calc_ss_multiplier(p1_ss_age) * ss_multiplier_base
-
-            with ss_col2:
-                if is_single:
-                    p2_fra_benefit = 0.0
-                    p2_ss_age = 67
-                    p2_final_mo = 0.0
-                else:
-                    st.markdown("#### Person 2")
-                    p2_est_pia = estimate_pia(p2_salary + p2_bonus)
-
-                    p2_fra_benefit = st.number_input(
-                        "P2 FRA Base Benefit ($/mo)",
-                        value=int(config.get("p2_fra_benefit", int(p2_est_pia))),
-                        step=100,
-                        help=f"Your Primary Insurance Amount (PIA) at exactly age 67. Based on your current income of \\${(p2_salary + p2_bonus):,.0f}, an IRS Bend Point estimate is \\${int(p2_est_pia):,.0f}/mo. The engine uses this purely as a starting base—it will mathematically reduce or increase this amount based on your Claiming Age slider below."
-                    )
-
-                    p2_ss_age = st.slider(
-                        "P2 Claiming Age",
-                        62,
-                        70,
-                        int(config.get("p2_ss_age", 67)),
-                        help="Claiming early at 62 permanently reduces your check by 30%. Delaying to 70 earns 8% annual credits, permanently boosting your check by 24%."
-                    )
-
-                    p2_final_mo = p2_fra_benefit * calc_ss_multiplier(p2_ss_age) * ss_multiplier_base
-
-            st.info(
-                f"**Combined Initial Benefit:** \\${p1_final_mo + p2_final_mo:,.0f} / mo\n\n"
-                f"*(P1 starts at Age {p1_ss_age} with \\${p1_final_mo:,.0f}/mo)*\n\n" +
-                (f"*(P2 starts at Age {p2_ss_age} with \\${p2_final_mo:,.0f}/mo)*" if not is_single else "")
-            )
-
-        else:
-            ss_payout_scenario = "100% (Scheduled Benefits)"
-            ss_multiplier_base = 0.0
-            p1_fra_benefit = 0.0
-            p1_ss_age = 67
-            p2_fra_benefit = 0.0
-            p2_ss_age = 67
-
-        st.markdown("### Investment Returns & Asset Location")
-
-        with st.expander(" Benchmark Guide: Suggested pre-retirement and post-retirement real returns"):
-            st.markdown("""
-            **These inputs should be real returns, meaning after inflation.**  
-            Account types do not generate returns by themselves—the investments held inside each account do. The table below gives practical modeling ranges based on how many investors commonly allocate each bucket before and after retirement.
-
-            | Account Bucket | Typical Pre-Retirement Allocation | Suggested Pre-Ret Real Return | Typical Post-Retirement Allocation | Suggested Post-Ret Real Return |
-            | :--- | :--- | :---: | :--- | :---: |
-            | **Traditional / Pre-Tax** | Balanced or moderately aggressive: 60/40 to 80/20 stock/bond mix. Often holds more bonds because future withdrawals are taxable and RMDs can create tax pressure. | **4.5% – 6.5%** | More conservative: 40/60 to 60/40 stock/bond mix to reduce sequence risk and future RMD volatility. | **2.5% – 4.5%** |
-            | **Roth** | Growth-oriented: 80/20 to 100% equities because growth is tax-free, there are no lifetime RMDs, and it is often the longest-duration bucket. | **6.0% – 8.0%** | Still growth-biased: 70/30 to 100% equities if Roth is preserved for late-life spending, heirs, or tax-free compounding. | **4.5% – 7.0%** |
-            | **Taxable Brokerage** | Tax-efficient growth: broad-market equity ETFs, index funds, and possibly municipal bonds. Often 70/30 to 90/10 depending on risk tolerance. | **5.0% – 7.0%** | Flexible bridge/liquidity bucket: 50/50 to 75/25 with tax-efficient ETFs, cash reserves, and possibly muni bonds. | **3.0% – 5.5%** |
-            | **Unified Portfolio** | Household-level blended portfolio across all accounts, often 70/30 to 90/10 while far from retirement. | **5.0% – 7.0%** | Household-level blended portfolio after retirement, often 40/60 to 70/30 depending on withdrawal rate and risk tolerance. | **3.0% – 5.0%** |
-
-            **Practical default guidance:**
-            - If using **Unified Portfolio**, a reasonable baseline is around **7.0% pre-retirement** and **4.0%–4.5% post-retirement** real return.
-            - If using **Asset Location**, a common planning setup is:
-              - **Traditional:** lower return / lower volatility to reduce RMD tax bombs.
-              - **Roth:** highest return assumption because tax-free growth is most valuable there.
-              - **Brokerage:** moderate return assumption using tax-efficient ETFs and bridge-liquidity assets.
-
-            **Important modeling note:**  
-            Higher returns increase projected wealth, but they also increase sequence-of-returns risk. Use the Monte Carlo tab to stress test aggressive assumptions.
-            """)
-
-        asset_strategy = st.radio(
-            "Return Assumption Strategy",
-            ["Unified Portfolio", "Asset Location (By Tax Bucket)"],
-            index=0 if str(config.get("asset_strategy", "Unified Portfolio")) == "Unified Portfolio" else 1,
-            horizontal=True,
-            help="Select whether your entire portfolio grows at the same average rate, or assign specific high/low-growth profiles to Pre-Tax, Roth, and Brokerage accounts."
-        )
-
-        preset_choice = st.selectbox(
-            "Quick Load Presets",
-            [
-                "Custom Inputs",
-                "Aggressive (100% Equities Everywhere)",
-                "Standard Lifecycle (TDF & Taxable Bridge)"
-            ]
-        )
-
+        asset_strategy = inp["asset_strategy"]
         if asset_strategy == "Unified Portfolio":
-            if preset_choice == "Aggressive (100% Equities Everywhere)":
-                def_pre, def_post, def_glide = 7.5, 7.0, "Delayed (Roth Heritage)"
-            elif preset_choice == "Standard Lifecycle (TDF & Taxable Bridge)":
-                def_pre, def_post, def_glide = 7.0, 4.5, "Safe (Standard TDF)"
-            else:
-                def_pre = float(config.get("pre_ret_return", 7.0))
-                def_post = float(config.get("post_ret_return", 4.0))
-                def_glide = str(config.get("unified_glide_profile", "Safe (Standard TDF)"))
-
-            u_col1, u_col2, u_col3 = st.columns(3)
-
-            with u_col1:
-                pre_ret_return = st.number_input(
-                    "Pre-Ret Return (Real %)",
-                    value=def_pre,
-                    step=0.1,
-                    help="Expected real investment return before retirement."
-                ) / 100.0
-
-            with u_col2:
-                post_ret_return = st.number_input(
-                    "Post-Ret Return (Real %)",
-                    value=def_post,
-                    step=0.1,
-                    help="Expected real investment return during retirement decumulation."
-                ) / 100.0
-
-            with u_col3:
-                unified_glide_profile = st.selectbox(
-                    "Unified Glide Profile",
-                    GLIDE_OPTIONS,
-                    index=GLIDE_OPTIONS.index(def_glide),
-                    help="Select the mathematical transition curve used to slowly shift your returns from Pre-Retirement to Post-Retirement."
-                )
-
+            pre_ret_return = float(inp["pre_ret_return"]) / 100.0
+            post_ret_return = float(inp["post_ret_return"]) / 100.0
+            unified_glide_profile = inp["unified_glide_profile"]
             pre_ret_trad = pre_ret_roth = pre_ret_brok = pre_ret_return
             post_ret_trad = post_ret_roth = post_ret_brok = post_ret_return
             trad_glide_profile = roth_glide_profile = brok_glide_profile = unified_glide_profile
-
         else:
-            if preset_choice == "Aggressive (100% Equities Everywhere)":
-                dt_pre, dt_post, dt_gl = 7.5, 7.0, "Delayed (Roth Heritage)"
-                dr_pre, dr_post, dr_gl = 7.5, 7.0, "Delayed (Roth Heritage)"
-                db_pre, db_post, db_gl = 7.5, 7.0, "Delayed (Roth Heritage)"
-            elif preset_choice == "Standard Lifecycle (TDF & Taxable Bridge)":
-                dt_pre, dt_post, dt_gl = 6.5, 3.5, "Safe (Standard TDF)"
-                dr_pre, dr_post, dr_gl = 7.5, 6.0, "Delayed (Roth Heritage)"
-                db_pre, db_post, db_gl = 7.0, 4.5, "Moderate (Taxable Bridge)"
-            else:
-                dt_pre = float(config.get("pre_ret_trad", 6.0))
-                dt_post = float(config.get("post_ret_trad", 3.5))
-                dt_gl = str(config.get("trad_glide_profile", "Safe (Standard TDF)"))
-
-                dr_pre = float(config.get("pre_ret_roth", 8.5))
-                dr_post = float(config.get("post_ret_roth", 6.0))
-                dr_gl = str(config.get("roth_glide_profile", "Delayed (Roth Heritage)"))
-
-                db_pre = float(config.get("pre_ret_brok", 7.5))
-                db_post = float(config.get("post_ret_brok", 5.0))
-                db_gl = str(config.get("brok_glide_profile", "Moderate (Taxable Bridge)"))
-
-            al_col1, al_col2, al_col3 = st.columns(3)
-
-            with al_col1:
-                st.markdown("**Pre-Tax (Trad 401k/IRA)**")
-                pre_ret_trad = st.number_input("Pre-Ret Return (%) ", value=dt_pre, step=0.1) / 100.0
-                post_ret_trad = st.number_input("Post-Ret Return (%) ", value=dt_post, step=0.1) / 100.0
-                trad_glide_profile = st.selectbox(
-                    "Trad Glide Profile",
-                    GLIDE_OPTIONS,
-                    index=GLIDE_OPTIONS.index(dt_gl)
-                )
-
-            with al_col2:
-                st.markdown("**Post-Tax (Roth)**")
-                pre_ret_roth = st.number_input("Pre-Ret Return (%)  ", value=dr_pre, step=0.1) / 100.0
-                post_ret_roth = st.number_input("Post-Ret Return (%)  ", value=dr_post, step=0.1) / 100.0
-                roth_glide_profile = st.selectbox(
-                    "Roth Glide Profile",
-                    GLIDE_OPTIONS,
-                    index=GLIDE_OPTIONS.index(dr_gl)
-                )
-
-            with al_col3:
-                st.markdown("**Taxable (Brokerage)**")
-                pre_ret_brok = st.number_input("Pre-Ret Return (%)   ", value=db_pre, step=0.1) / 100.0
-                post_ret_brok = st.number_input("Post-Ret Return (%)   ", value=db_post, step=0.1) / 100.0
-                brok_glide_profile = st.selectbox(
-                    "Brok Glide Profile",
-                    GLIDE_OPTIONS,
-                    index=GLIDE_OPTIONS.index(db_gl)
-                )
-
+            pre_ret_trad = float(inp["pre_ret_trad"]) / 100.0
+            post_ret_trad = float(inp["post_ret_trad"]) / 100.0
+            trad_glide_profile = inp["trad_glide_profile"]
+            pre_ret_roth = float(inp["pre_ret_roth"]) / 100.0
+            post_ret_roth = float(inp["post_ret_roth"]) / 100.0
+            roth_glide_profile = inp["roth_glide_profile"]
+            pre_ret_brok = float(inp["pre_ret_brok"]) / 100.0
+            post_ret_brok = float(inp["post_ret_brok"]) / 100.0
+            brok_glide_profile = inp["brok_glide_profile"]
             pre_ret_return = pre_ret_trad
             post_ret_return = post_ret_trad
             unified_glide_profile = trad_glide_profile
 
-        glide_ages = list(range(current_age, target_lifespan + 1))
+        p1_trad_401k_start = float(inp["p1_trad_401k_start"]) if show_trad_401k else 0.0
+        p1_trad_401k_cont = (float(inp["p1_trad_401k_cont"]) / 100.0) if show_trad_401k else 0.0
+        p1_trad_401k_match = (float(inp["p1_trad_401k_match"]) / 100.0) if show_trad_401k else 0.0
+        p1_trad_401k_flat = float(inp["p1_trad_401k_flat"]) if show_trad_401k else 0.0
+        p1_trad_ira_start = float(inp["p1_trad_ira_start"]) if show_trad_ira else 0.0
+        p1_trad_ira_mo = float(inp["p1_trad_ira_mo"]) if show_trad_ira else 0.0
 
-        if asset_strategy == "Unified Portfolio":
-            y_uni = [
-                get_glide_return_custom(
-                    a,
-                    retire_age,
-                    pre_ret_return,
-                    post_ret_return,
-                    unified_glide_profile
-                ) * 100
-                for a in glide_ages
-            ]
-            df_glide = pd.DataFrame({"Age": glide_ages, "Unified Portfolio": y_uni})
-            fig_glide = px.line(
-                df_glide,
-                x="Age",
-                y="Unified Portfolio",
-                title="Projected Return Glide Path (%)"
-            )
-        else:
-            y_trad = [
-                get_glide_return_custom(a, retire_age, pre_ret_trad, post_ret_trad, trad_glide_profile) * 100
-                for a in glide_ages
-            ]
-            y_roth = [
-                get_glide_return_custom(a, retire_age, pre_ret_roth, post_ret_roth, roth_glide_profile) * 100
-                for a in glide_ages
-            ]
-            y_brok = [
-                get_glide_return_custom(a, retire_age, pre_ret_brok, post_ret_brok, brok_glide_profile) * 100
-                for a in glide_ages
-            ]
-            df_glide = pd.DataFrame({
-                "Age": glide_ages,
-                "Traditional": y_trad,
-                "Roth": y_roth,
-                "Brokerage": y_brok
-            })
-            fig_glide = px.line(
-                df_glide,
-                x="Age",
-                y=["Traditional", "Roth", "Brokerage"],
-                title="Projected Return Glide Paths by Tax Bucket (%)"
-            )
+        p2_trad_401k_start = float(inp["p2_trad_401k_start"]) if (show_trad_401k and not is_single) else 0.0
+        p2_trad_401k_cont = (float(inp["p2_trad_401k_cont"]) / 100.0) if (show_trad_401k and not is_single) else 0.0
+        p2_trad_401k_match = (float(inp["p2_trad_401k_match"]) / 100.0) if (show_trad_401k and not is_single) else 0.0
+        p2_trad_401k_flat = float(inp["p2_trad_401k_flat"]) if (show_trad_401k and not is_single) else 0.0
+        p2_trad_ira_start = float(inp["p2_trad_ira_start"]) if (show_trad_ira and not is_single) else 0.0
+        p2_trad_ira_mo = float(inp["p2_trad_ira_mo"]) if (show_trad_ira and not is_single) else 0.0
 
-        fig_glide.update_layout(
-            yaxis_title="Real Return (%)",
-            xaxis_title="Age",
-            height=300,
-            margin=dict(t=40, b=0, l=0, r=0)
-        )
-        fig_glide.add_vline(
-            x=retire_age,
-            line_dash="dash",
-            line_color="red",
-            annotation_text="Retirement",
-            annotation_position="top right"
-        )
-        st.plotly_chart(fig_glide, use_container_width=True)
+        p1_roth_401k_start = float(inp["p1_roth_401k_start"]) if show_roth_401k else 0.0
+        p1_roth_401k_cont = (float(inp["p1_roth_401k_cont"]) / 100.0) if show_roth_401k else 0.0
+        p1_roth_401k_match = (float(inp["p1_roth_401k_match"]) / 100.0) if show_roth_401k else 0.0
+        p1_rollover_roth_at_retire = bool(inp["p1_rollover_roth_at_retire"]) if show_roth_401k else False
+        p1_roth_ira_start = float(inp["p1_roth_ira_start"]) if show_roth_ira else 0.0
+        p1_roth_ira_mo = float(inp["p1_roth_ira_mo"]) if show_roth_ira else 0.0
 
-        st.markdown("---")
+        p2_roth_401k_start = float(inp["p2_roth_401k_start"]) if (show_roth_401k and not is_single) else 0.0
+        p2_roth_401k_cont = (float(inp["p2_roth_401k_cont"]) / 100.0) if (show_roth_401k and not is_single) else 0.0
+        p2_roth_401k_match = (float(inp["p2_roth_401k_match"]) / 100.0) if (show_roth_401k and not is_single) else 0.0
+        p2_rollover_roth_at_retire = bool(inp["p2_rollover_roth_at_retire"]) if (
+                    show_roth_401k and not is_single) else False
+        p2_roth_ira_start = float(inp["p2_roth_ira_start"]) if (show_roth_ira and not is_single) else 0.0
+        p2_roth_ira_mo = float(inp["p2_roth_ira_mo"]) if (show_roth_ira and not is_single) else 0.0
 
-        # ==========================================
-        # SECTION 4: PRE-TAX ACCOUNTS (TRADITIONAL 401K & IRA)
-        # ==========================================
-        if show_trad_401k or show_trad_ira:
-            st.header("4. Pre-Tax Accounts (Traditional 401k & IRA)")
-
-            col3a, col3b = st.columns(2)
-
-            with col3a:
-                st.subheader("Person 1")
-
-                if show_trad_401k:
-                    p1_trad_401k_start = st.number_input(
-                        "P1 Trad 401(k) Start Bal",
-                        value=float(config["p1_trad_401k_start"]),
-                        step=10000.0,
-                        help="Current balance in Person 1's Traditional Pre-Tax 401(k)."
-                    )
-
-                    p1_trad_401k_cont = st.number_input(
-                        "P1 Trad 401(k) Contrib (%)",
-                        value=float(config["p1_trad_401k_cont"]),
-                        step=1.0,
-                        help="Percentage of Person 1's salary contributed to their Pre-Tax 401(k)."
-                    ) / 100.0
-
-                    p1_trad_401k_match = st.number_input(
-                        "P1 Trad 401(k) Match (%)",
-                        value=float(config["p1_trad_401k_match"]),
-                        step=1.0,
-                        help="Employer matching percentage deposited as Pre-Tax Traditional."
-                    ) / 100.0
-
-                    p1_trad_401k_flat = st.number_input(
-                        "P1 401(k) Flat Bonus/Yr ($)",
-                        value=float(config["p1_trad_401k_flat"]),
-                        step=1000.0,
-                        help="Fixed annual non-elective employer contribution or profit sharing."
-                    )
-                else:
-                    p1_trad_401k_start = 0.0
-                    p1_trad_401k_cont = 0.0
-                    p1_trad_401k_match = 0.0
-                    p1_trad_401k_flat = 0.0
-
-                if show_trad_ira:
-                    p1_trad_ira_start = st.number_input(
-                        "P1 Trad IRA Start Bal",
-                        value=float(config["p1_trad_ira_start"]),
-                        step=5000.0,
-                        help="Current balance in Person 1's Traditional IRA."
-                    )
-
-                    p1_trad_ira_mo = st.number_input(
-                        "P1 Trad IRA Monthly ($)",
-                        value=float(config["p1_trad_ira_mo"]),
-                        step=100.0,
-                        help="Fixed monthly out-of-pocket contribution to Person 1's Traditional IRA."
-                    )
-                else:
-                    p1_trad_ira_start = 0.0
-                    p1_trad_ira_mo = 0.0
-
-            with col3b:
-                st.subheader("Person 2")
-
-                if show_trad_401k:
-                    p2_trad_401k_start = st.number_input(
-                        "P2 Trad 401(k) Start Bal",
-                        value=float(config["p2_trad_401k_start"]),
-                        step=10000.0,
-                        disabled=is_single,
-                        help="Current balance in Person 2's Traditional Pre-Tax 401(k)."
-                    )
-
-                    p2_trad_401k_cont = st.number_input(
-                        "P2 Trad 401(k) Contrib (%)",
-                        value=float(config["p2_trad_401k_cont"]),
-                        step=1.0,
-                        disabled=is_single,
-                        help="Percentage of Person 2's salary contributed to their Pre-Tax 401(k)."
-                    ) / 100.0
-
-                    p2_trad_401k_match = st.number_input(
-                        "P2 Trad 401(k) Match (%)",
-                        value=float(config["p2_trad_401k_match"]),
-                        step=1.0,
-                        disabled=is_single,
-                        help="Employer matching percentage deposited as Pre-Tax Traditional."
-                    ) / 100.0
-
-                    p2_trad_401k_flat = st.number_input(
-                        "P2 401(k) Flat Bonus/Yr ($)",
-                        value=float(config["p2_trad_401k_flat"]),
-                        step=1000.0,
-                        disabled=is_single,
-                        help="Fixed annual non-elective employer contribution or profit sharing."
-                    )
-                else:
-                    p2_trad_401k_start = 0.0
-                    p2_trad_401k_cont = 0.0
-                    p2_trad_401k_match = 0.0
-                    p2_trad_401k_flat = 0.0
-
-                if show_trad_ira:
-                    p2_trad_ira_start = st.number_input(
-                        "P2 Trad IRA Start Bal",
-                        value=float(config["p2_trad_ira_start"]),
-                        step=5000.0,
-                        disabled=is_single,
-                        help="Current balance in Person 2's Traditional IRA."
-                    )
-
-                    p2_trad_ira_mo = st.number_input(
-                        "P2 Trad IRA Monthly ($)",
-                        value=float(config["p2_trad_ira_mo"]),
-                        step=100.0,
-                        disabled=is_single,
-                        help="Fixed monthly out-of-pocket contribution to Person 2's Traditional IRA."
-                    )
-                else:
-                    p2_trad_ira_start = 0.0
-                    p2_trad_ira_mo = 0.0
-
-            if is_single:
-                p2_trad_401k_start = 0.0
-                p2_trad_401k_cont = 0.0
-                p2_trad_401k_match = 0.0
-                p2_trad_401k_flat = 0.0
-                p2_trad_ira_start = 0.0
-                p2_trad_ira_mo = 0.0
-
-            st.markdown("<br>", unsafe_allow_html=True)
-
-        else:
-            p1_trad_401k_start = 0.0
-            p1_trad_401k_cont = 0.0
-            p1_trad_401k_match = 0.0
-            p1_trad_401k_flat = 0.0
-            p1_trad_ira_start = 0.0
-            p1_trad_ira_mo = 0.0
-            p2_trad_401k_start = 0.0
-            p2_trad_401k_cont = 0.0
-            p2_trad_401k_match = 0.0
-            p2_trad_401k_flat = 0.0
-            p2_trad_ira_start = 0.0
-            p2_trad_ira_mo = 0.0
-
-        # ==========================================
-        # SECTION 5: POST-TAX ACCOUNTS (ROTH 401K & IRA)
-        # ==========================================
-        if show_roth_401k or show_roth_ira:
-            st.header("5. Post-Tax Accounts (Roth 401k & IRA)")
-
-            col4a, col4b = st.columns(2)
-
-            with col4a:
-                st.subheader("Person 1")
-
-                if show_roth_401k:
-                    p1_roth_401k_start = st.number_input(
-                        "P1 Roth 401(k) Start Bal",
-                        value=float(config["p1_roth_401k_start"]),
-                        step=5000.0,
-                        help="Current balance in Person 1's designated Roth 401(k)."
-                    )
-
-                    p1_roth_401k_cont = st.number_input(
-                        "P1 Roth 401(k) Contrib (%)",
-                        value=float(config["p1_roth_401k_cont"]),
-                        step=1.0,
-                        help="Percentage of Person 1's salary contributed to their Roth 401(k)."
-                    ) / 100.0
-
-                    p1_roth_401k_match = st.number_input(
-                        "P1 Roth 401(k) Match (%)",
-                        value=float(config.get("p1_roth_401k_match", 0.0)),
-                        step=1.0,
-                        help="Employer matching percentage legally deposited as Roth (per SECURE 2.0)."
-                    ) / 100.0
-
-                    p1_rollover_roth_at_retire = st.checkbox(
-                        "Roll P1 Roth 401(k) into Roth IRA at Retirement",
-                        value=bool(config.get("p1_rollover_roth_at_retire", True)),
-                        help="If checked, Person 1's entire Roth 401(k) balance is rolled into their Roth IRA upon reaching retirement age."
-                    )
-                else:
-                    p1_roth_401k_start = 0.0
-                    p1_roth_401k_cont = 0.0
-                    p1_roth_401k_match = 0.0
-                    p1_rollover_roth_at_retire = False
-
-                if show_roth_ira:
-                    p1_roth_ira_start = st.number_input(
-                        "P1 Roth IRA Start Bal",
-                        value=float(config["p1_roth_ira_start"]),
-                        step=5000.0,
-                        help="Current balance in Person 1's Roth IRA."
-                    )
-
-                    p1_roth_ira_mo = st.number_input(
-                        "P1 Roth IRA Monthly ($)",
-                        value=float(config["p1_roth_ira_mo"]),
-                        step=100.0,
-                        help="Fixed monthly contribution to Person 1's Roth IRA (subject to annual IRS limits)."
-                    )
-                else:
-                    p1_roth_ira_start = 0.0
-                    p1_roth_ira_mo = 0.0
-
-            with col4b:
-                st.subheader("Person 2")
-
-                if show_roth_401k:
-                    p2_roth_401k_start = st.number_input(
-                        "P2 Roth 401(k) Start Bal",
-                        value=float(config["p2_roth_401k_start"]),
-                        step=5000.0,
-                        disabled=is_single,
-                        help="Current balance in Person 2's designated Roth 401(k)."
-                    )
-
-                    p2_roth_401k_cont = st.number_input(
-                        "P2 Roth 401(k) Contrib (%)",
-                        value=float(config["p2_roth_401k_cont"]),
-                        step=1.0,
-                        disabled=is_single,
-                        help="Percentage of Person 2's salary contributed to their Roth 401(k)."
-                    ) / 100.0
-
-                    p2_roth_401k_match = st.number_input(
-                        "P2 Roth 401(k) Match (%)",
-                        value=float(config.get("p2_roth_401k_match", 0.0)),
-                        step=1.0,
-                        disabled=is_single,
-                        help="Employer matching percentage legally deposited as Roth (per SECURE 2.0)."
-                    ) / 100.0
-
-                    p2_rollover_roth_at_retire = st.checkbox(
-                        "Roll P2 Roth 401(k) into Roth IRA at Retirement",
-                        value=bool(config.get("p2_rollover_roth_at_retire", True)),
-                        disabled=is_single,
-                        help="If checked, Person 2's entire Roth 401(k) balance is rolled into their Roth IRA upon reaching retirement age."
-                    )
-                else:
-                    p2_roth_401k_start = 0.0
-                    p2_roth_401k_cont = 0.0
-                    p2_roth_401k_match = 0.0
-                    p2_rollover_roth_at_retire = False
-
-                if show_roth_ira:
-                    p2_roth_ira_start = st.number_input(
-                        "P2 Roth IRA Start Bal",
-                        value=float(config["p2_roth_ira_start"]),
-                        step=5000.0,
-                        disabled=is_single,
-                        help="Current balance in Person 2's Roth IRA."
-                    )
-
-                    p2_roth_ira_mo = st.number_input(
-                        "P2 Roth IRA Monthly ($)",
-                        value=float(config["p2_roth_ira_mo"]),
-                        step=100.0,
-                        disabled=is_single,
-                        help="Fixed monthly contribution to Person 2's Roth IRA."
-                    )
-                else:
-                    p2_roth_ira_start = 0.0
-                    p2_roth_ira_mo = 0.0
-
-            if is_single:
-                p2_roth_401k_start = 0.0
-                p2_roth_401k_cont = 0.0
-                p2_roth_401k_match = 0.0
-                p2_roth_ira_start = 0.0
-                p2_roth_ira_mo = 0.0
-
-            st.markdown("<br>", unsafe_allow_html=True)
-
-        else:
-            p1_roth_401k_start = 0.0
-            p1_roth_401k_cont = 0.0
-            p1_roth_401k_match = 0.0
-            p1_roth_ira_start = 0.0
-            p1_roth_ira_mo = 0.0
-            p2_roth_401k_start = 0.0
-            p2_roth_401k_cont = 0.0
-            p2_roth_401k_match = 0.0
-            p2_roth_ira_start = 0.0
-            p2_roth_ira_mo = 0.0
-
-        # ==========================================
-        # SECTION 6: TAXABLE ACCOUNTS (BROKERAGE)
-        # ==========================================
-        if show_brokerage:
-            st.header("6. Taxable Accounts (Brokerage)")
-
-            col5a, col5b = st.columns(2)
-
-            with col5a:
-                st.subheader("Person 1")
-
-                p1_brok_start = st.number_input(
-                    "P1 Brokerage Start Bal",
-                    value=float(config["p1_brok_start"]),
-                    step=5000.0,
-                    help="Current balance in Person 1's Non-Qualified Taxable Brokerage account."
-                )
-
-                p1_brok_mo = st.number_input(
-                    "P1 Brokerage Monthly ($)",
-                    value=float(config["p1_brok_mo"]),
-                    step=100.0,
-                    help="Monthly post-tax contribution to Person 1's Taxable Brokerage."
-                )
-
-            with col5b:
-                st.subheader("Person 2")
-
-                p2_brok_start = st.number_input(
-                    "P2 Brokerage Start Bal",
-                    value=float(config["p2_brok_start"]),
-                    step=5000.0,
-                    disabled=is_single,
-                    help="Current balance in Person 2's Non-Qualified Taxable Brokerage account."
-                )
-
-                p2_brok_mo = st.number_input(
-                    "P2 Brokerage Monthly ($)",
-                    value=float(config["p2_brok_mo"]),
-                    step=100.0,
-                    disabled=is_single,
-                    help="Monthly post-tax contribution to Person 2's Taxable Brokerage."
-                )
-
-            if is_single:
-                p2_brok_start = 0.0
-                p2_brok_mo = 0.0
-
-            st.markdown("<br>", unsafe_allow_html=True)
-
-        else:
-            p1_brok_start = 0.0
-            p1_brok_mo = 0.0
-            p2_brok_start = 0.0
-            p2_brok_mo = 0.0
+        p1_brok_start = float(inp["p1_brok_start"]) if show_brokerage else 0.0
+        p1_brok_mo = float(inp["p1_brok_mo"]) if show_brokerage else 0.0
+        p2_brok_start = float(inp["p2_brok_start"]) if (show_brokerage and not is_single) else 0.0
+        p2_brok_mo = float(inp["p2_brok_mo"]) if (show_brokerage and not is_single) else 0.0
 
         # JSON EXPORT DATA SETUP
         current_settings = {
@@ -2511,472 +2254,373 @@ if not getattr(sys, 'testing', False):
 
         end_of_life_balance = df[df["Age"] == target_lifespan]["Total Ending"].iloc[0] if not df.empty else 0.0
 
-        st.header("7. Lifetime Summary & KPIs")
+        # ==========================================
+        # RESULTS AREA (AT-A-GLANCE OVERVIEW)
+        # ==========================================
+        st.markdown("---")
 
-        # SUBSECTION: MONTHLY SAVINGS BREAKDOWN
-        st.subheader("Current Monthly Savings & Tax Liability Breakdown")
-
-        p1_trad_401k_mo = (p1_salary * p1_trad_401k_cont) / 12.0
-        p1_roth_401k_mo = (p1_salary * p1_roth_401k_cont) / 12.0
-        p2_trad_401k_mo = (p2_salary * p2_trad_401k_cont) / 12.0 if not is_single else 0.0
-        p2_roth_401k_mo = (p2_salary * p2_roth_401k_cont) / 12.0 if not is_single else 0.0
-
-        p1_trad_match_mo = (p1_salary * p1_trad_401k_match) / 12.0
-        p1_roth_match_mo = (p1_salary * p1_roth_401k_match) / 12.0
-        p2_trad_match_mo = (p2_salary * p2_trad_401k_match) / 12.0 if not is_single else 0.0
-        p2_roth_match_mo = (p2_salary * p2_roth_401k_match) / 12.0 if not is_single else 0.0
-
-        p1_flat_mo = p1_trad_401k_flat / 12.0
-        p2_flat_mo = p2_trad_401k_flat / 12.0 if not is_single else 0.0
-
-        # Tax Impact Calculations
-        gross_wage_total_for_tax = p1_salary + p1_bonus + (p2_salary + p2_bonus if not is_single else 0.0)
-
-        temp_pre_tax_deductions = (p1_trad_401k_mo + p2_trad_401k_mo + p1_trad_ira_mo + p2_trad_ira_mo) * 12.0
-        temp_roth_matches = (p1_roth_match_mo + p2_roth_match_mo) * 12.0
-        temp_taxable_gross = max(0.0, gross_wage_total_for_tax - temp_pre_tax_deductions + temp_roth_matches)
-
-        marginal_fed_rate = get_marginal_rate(temp_taxable_gross, is_single)
-        state_relief_rate = 0.0 if state_choice == "Pennsylvania" else state_tax_decimal
-
-        fed_tax_annual = calc_fed_tax(temp_taxable_gross, 1.0, is_single)
-        if state_choice == "Pennsylvania":
-            state_tax_annual = (gross_wage_total_for_tax + temp_roth_matches) * state_tax_decimal
+        ret_row_data = df[df["Age"] == retire_age]
+        if not ret_row_data.empty:
+            r_trad = float(ret_row_data["Trad Ending"].iloc[0])
+            r_roth = float(ret_row_data["Roth Ending"].iloc[0])
+            r_brok = float(ret_row_data["Brok Ending"].iloc[0])
         else:
-            state_tax_annual = temp_taxable_gross * state_tax_decimal
-        local_tax_annual = (gross_wage_total_for_tax + temp_roth_matches) * local_tax_decimal
+            r_trad = r_roth = r_brok = 0.0
 
-        total_tax_burden_mo = (fed_tax_annual + state_tax_annual + local_tax_annual) / 12.0
+        eol_row_data = df[df["Age"] == target_lifespan]
+        if not eol_row_data.empty:
+            e_trad = float(eol_row_data["Trad Ending"].iloc[0])
+            e_roth = float(eol_row_data["Roth Ending"].iloc[0])
+            e_brok = float(eol_row_data["Brok Ending"].iloc[0])
+        else:
+            e_trad = e_roth = e_brok = 0.0
 
-        total_employee = (
-                p1_trad_401k_mo +
-                p1_roth_401k_mo +
-                p1_trad_ira_mo +
-                p1_roth_ira_mo +
-                p1_brok_mo +
-                p2_trad_401k_mo +
-                p2_roth_401k_mo +
-                p2_trad_ira_mo +
-                p2_roth_ira_mo +
-                p2_brok_mo
-        )
+        # Top KPI Strip
+        kpi1, kpi2, kpi3, kpi4, kpi5 = st.columns([1.2, 1.2, 1.1, 1.0, 1.0])
+        with kpi1:
+            st.metric(
+                f"Portfolio at Retirement ({retire_age})",
+                f"${portfolio_at_retire_val:,.0f}",
+                help="Projected value of all accounts at retirement age."
+            )
+        with kpi2:
+            st.metric(
+                f"Balance at Death ({target_lifespan})",
+                f"${end_of_life_balance:,.0f}",
+                help=f"Projected net worth across all accounts at age {target_lifespan}."
+            )
+        with kpi3:
+            st.metric(
+                "Total Social Security",
+                f"${tot_ss_received_val:,.0f}",
+                help="Cumulative lifetime Social Security cash flow."
+            )
+        with kpi4:
+            st.metric(
+                "Depletion Age",
+                str(depletion_age_val),
+                help="Age when total portfolio reaches $0 (Never if solvent)."
+            )
+        with kpi5:
+            st.metric(
+                "Max Spend (Die at $0)",
+                f"${st.session_state.max_zero:,.0f}" if st.session_state.max_zero > 0 else "—",
+                help="Click 'Calculate Max Spend' below to solve."
+            )
 
-        total_employer = (
-                p1_trad_match_mo +
-                p1_roth_match_mo +
-                p1_flat_mo +
-                p2_trad_match_mo +
-                p2_roth_match_mo +
-                p2_flat_mo
-        )
+        # Main Visual Area: Stacked Area Chart + Account-Mix Pie Charts
+        chart_col, pie_col = st.columns([1.85, 1.15])
 
-        total_saved = total_employee + total_employer
+        with chart_col:
+            st.subheader("Account Balances Over Time")
 
+            potential_cols = [
+                "P1 Trad 401(k)",
+                "P1 Trad IRA",
+                "P1 Roth 401(k)",
+                "P1 Roth IRA",
+                "P1 Brokerage"
+            ]
+            if not is_single:
+                potential_cols.extend([
+                    "P2 Trad 401(k)",
+                    "P2 Trad IRA",
+                    "P2 Roth 401(k)",
+                    "P2 Roth IRA",
+                    "P2 Brokerage"
+                ])
 
-        def calc_diff(amount_mo: float, is_deduction: bool) -> float:
-            if amount_mo == 0:
-                return 0.0
-            if is_deduction:
-                return -amount_mo * (marginal_fed_rate + state_relief_rate)
+            active_cols = [col for col in potential_cols if col in df.columns and df[col].max() > 0]
+
+            if not df.empty and active_cols:
+                ret_row = df[df["Age"] == retire_age - 1]
+                if not ret_row.empty:
+                    active_cols.sort(key=lambda col: float(ret_row[col].iloc[0]), reverse=True)
+                else:
+                    active_cols.sort(key=lambda col: float(df[col].max()), reverse=True)
+
+                df_chart_long = df.melt(
+                    id_vars=["Age"],
+                    value_vars=active_cols,
+                    var_name="Account",
+                    value_name="Balance"
+                )
+
+                fig = px.area(
+                    df_chart_long,
+                    x="Age",
+                    y="Balance",
+                    color="Account",
+                    category_orders={"Account": active_cols}
+                )
+                fig.add_vline(
+                    x=retire_age,
+                    line_dash="dash",
+                    line_color="gray",
+                    annotation_text="Retire",
+                    annotation_position="top right"
+                )
+                fig.update_layout(
+                    yaxis_title="Balance ($)",
+                    xaxis_title="Age",
+                    legend=dict(
+                        title_text="",
+                        orientation="h",
+                        yanchor="bottom",
+                        y=-0.28,
+                        xanchor="center",
+                        x=0.5,
+                        traceorder="reversed"
+                    ),
+                    height=440,
+                    margin=dict(t=20, b=0, l=0, r=0)
+                )
+                st.plotly_chart(fig, use_container_width=True)
             else:
+                st.info("No active accounts with balances to display.")
+
+        with pie_col:
+            st.subheader("Account Mix: Retirement vs. Death")
+            pie_color_map = {
+                "Pre-Tax (Trad)": "#636EFA",
+                "Post-Tax (Roth)": "#00CC96",
+                "Taxable (Brokerage)": "#EF553B"
+            }
+
+            def render_account_pie(trad_val: float, roth_val: float, brok_val: float, title: str):
+                pie_df = pd.DataFrame({
+                    "Account Type": ["Pre-Tax (Trad)", "Post-Tax (Roth)", "Taxable (Brokerage)"],
+                    "Amount": [max(0.0, trad_val), max(0.0, roth_val), max(0.0, brok_val)]
+                })
+                pie_df = pie_df[pie_df["Amount"] > 0]
+                if pie_df.empty:
+                    st.info(f"{title}: $0 remaining")
+                    return
+                fig_pie = px.pie(
+                    pie_df,
+                    names="Account Type",
+                    values="Amount",
+                    color="Account Type",
+                    color_discrete_map=pie_color_map,
+                    hole=0.45,
+                    title=title
+                )
+                fig_pie.update_traces(textposition="inside", textinfo="percent")
+                fig_pie.update_layout(
+                    height=210,
+                    margin=dict(t=32, b=4, l=4, r=4),
+                    legend=dict(font=dict(size=10))
+                )
+                st.plotly_chart(fig_pie, use_container_width=True)
+
+            render_account_pie(r_trad, r_roth, r_brok, f"At Retirement (Age {retire_age})")
+            render_account_pie(e_trad, e_roth, e_brok, f"At Death (Age {target_lifespan})")
+
+        # ==========================================
+        # SECONDARY DETAILS (COMPACT SUB-TABS)
+        # ==========================================
+        det_tab1, det_tab2, det_tab3 = st.tabs([
+            "💰 Monthly Savings & Tax Arbitrage",
+            "🧮 Taxes, Solvers & Strategy",
+            "📋 Year-by-Year Ledger"
+        ])
+
+        with det_tab1:
+            p1_trad_401k_mo = (p1_salary * p1_trad_401k_cont) / 12.0
+            p1_roth_401k_mo = (p1_salary * p1_roth_401k_cont) / 12.0
+            p2_trad_401k_mo = (p2_salary * p2_trad_401k_cont) / 12.0 if not is_single else 0.0
+            p2_roth_401k_mo = (p2_salary * p2_roth_401k_cont) / 12.0 if not is_single else 0.0
+
+            p1_trad_match_mo = (p1_salary * p1_trad_401k_match) / 12.0
+            p1_roth_match_mo = (p1_salary * p1_roth_401k_match) / 12.0
+            p2_trad_match_mo = (p2_salary * p2_trad_401k_match) / 12.0 if not is_single else 0.0
+            p2_roth_match_mo = (p2_salary * p2_roth_401k_match) / 12.0 if not is_single else 0.0
+
+            p1_flat_mo = p1_trad_401k_flat / 12.0
+            p2_flat_mo = p2_trad_401k_flat / 12.0 if not is_single else 0.0
+
+            gross_wage_total_for_tax = p1_salary + p1_bonus + (p2_salary + p2_bonus if not is_single else 0.0)
+            temp_pre_tax_deductions = (p1_trad_401k_mo + p2_trad_401k_mo + p1_trad_ira_mo + p2_trad_ira_mo) * 12.0
+            temp_roth_matches = (p1_roth_match_mo + p2_roth_match_mo) * 12.0
+            temp_taxable_gross = max(0.0, gross_wage_total_for_tax - temp_pre_tax_deductions + temp_roth_matches)
+
+            marginal_fed_rate = get_marginal_rate(temp_taxable_gross, is_single)
+            state_relief_rate = 0.0 if state_choice == "Pennsylvania" else state_tax_decimal
+
+            fed_tax_annual = calc_fed_tax(temp_taxable_gross, 1.0, is_single)
+            if state_choice == "Pennsylvania":
+                state_tax_annual = (gross_wage_total_for_tax + temp_roth_matches) * state_tax_decimal
+            else:
+                state_tax_annual = temp_taxable_gross * state_tax_decimal
+            local_tax_annual = (gross_wage_total_for_tax + temp_roth_matches) * local_tax_decimal
+            total_tax_burden_mo = (fed_tax_annual + state_tax_annual + local_tax_annual) / 12.0
+
+            total_employee = (
+                p1_trad_401k_mo + p1_roth_401k_mo + p1_trad_ira_mo + p1_roth_ira_mo + p1_brok_mo +
+                p2_trad_401k_mo + p2_roth_401k_mo + p2_trad_ira_mo + p2_roth_ira_mo + p2_brok_mo
+            )
+            total_employer = (
+                p1_trad_match_mo + p1_roth_match_mo + p1_flat_mo +
+                p2_trad_match_mo + p2_roth_match_mo + p2_flat_mo
+            )
+            total_saved = total_employee + total_employer
+
+            def calc_diff(amount_mo: float, is_deduction: bool) -> float:
+                if amount_mo == 0:
+                    return 0.0
+                if is_deduction:
+                    return -amount_mo * (marginal_fed_rate + state_relief_rate)
                 return amount_mo * (marginal_fed_rate + state_tax_decimal + local_tax_decimal)
 
+            p1_trad_401k_diff = calc_diff(p1_trad_401k_mo, True)
+            p1_trad_ira_diff = calc_diff(p1_trad_ira_mo, True)
+            p1_roth_match_diff = calc_diff(p1_roth_match_mo, False)
+            p2_trad_401k_diff = calc_diff(p2_trad_401k_mo, True)
+            p2_trad_ira_diff = calc_diff(p2_trad_ira_mo, True)
+            p2_roth_match_diff = calc_diff(p2_roth_match_mo, False)
 
-        p1_trad_401k_diff = calc_diff(p1_trad_401k_mo, True)
-        p1_trad_ira_diff = calc_diff(p1_trad_ira_mo, True)
-        p1_roth_match_diff = calc_diff(p1_roth_match_mo, False)
-
-        p2_trad_401k_diff = calc_diff(p2_trad_401k_mo, True)
-        p2_trad_ira_diff = calc_diff(p2_trad_ira_mo, True)
-        p2_roth_match_diff = calc_diff(p2_roth_match_mo, False)
-
-        total_tax_differential_mo = (
+            total_tax_differential_mo = (
                 p1_trad_401k_diff + p1_trad_ira_diff + p1_roth_match_diff +
                 p2_trad_401k_diff + p2_trad_ira_diff + p2_roth_match_diff
-        )
+            )
 
+            def fmt_row(label: str, val: float, match_val: float = 0.0, tax_diff: float = 0.0) -> str:
+                if abs(tax_diff) >= 1.0:
+                    sign = "+" if tax_diff > 0 else "-"
+                    diff_str = f" | *Tax: {sign}\\${abs(tax_diff):,.0f}*"
+                else:
+                    diff_str = " | *Tax: \\$0*"
+                if match_val > 0:
+                    return f"- {label}: \\${val:,.0f} *(+ \\${match_val:,.0f} Match)*{diff_str}"
+                return f"- {label}: \\${val:,.0f}{diff_str}"
 
-        def fmt_row(label: str, val: float, match_val: float = 0.0, tax_diff: float = 0.0) -> str:
-            diff_str = ""
-            if abs(tax_diff) >= 1.0:
-                sign = "+" if tax_diff > 0 else "-"
-                diff_str = f" | *Tax: {sign}\\${abs(tax_diff):,.0f}*"
+            if is_single:
+                cont_col1, cont_col3 = st.columns(2)
+                with cont_col1:
+                    st.markdown("**Person 1 Monthly Savings**")
+                    if show_trad_401k:
+                        st.markdown(fmt_row("Trad 401(k)", p1_trad_401k_mo, p1_trad_match_mo, p1_trad_401k_diff))
+                    if show_trad_ira:
+                        st.markdown(fmt_row("Trad IRA", p1_trad_ira_mo, 0.0, p1_trad_ira_diff))
+                    if show_roth_401k:
+                        st.markdown(fmt_row("Roth 401(k)", p1_roth_401k_mo, p1_roth_match_mo, p1_roth_match_diff))
+                    if show_roth_ira:
+                        st.markdown(fmt_row("Roth IRA", p1_roth_ira_mo))
+                    if show_brokerage:
+                        st.markdown(fmt_row("Brokerage", p1_brok_mo))
+                with cont_col3:
+                    st.markdown("**Total Household Monthly**")
+                    st.metric("Total Monthly Saved", f"${total_saved:,.0f}")
+                    diff_sign = "+" if total_tax_differential_mo > 0 else "-"
+                    st.markdown(f"- **Employee:** \\${total_employee:,.0f} | **Employer:** \\${total_employer:,.0f}")
+                    st.markdown(f"- **Tax Differential:** {diff_sign}\\${abs(total_tax_differential_mo):,.0f}/mo | **Tax Burden:** \\${total_tax_burden_mo:,.0f}/mo")
             else:
-                diff_str = " | *Tax: \\$0*"
+                cont_col1, cont_col2, cont_col3 = st.columns(3)
+                with cont_col1:
+                    st.markdown("**Person 1 Monthly Savings**")
+                    if show_trad_401k:
+                        st.markdown(fmt_row("Trad 401(k)", p1_trad_401k_mo, p1_trad_match_mo, p1_trad_401k_diff))
+                    if show_trad_ira:
+                        st.markdown(fmt_row("Trad IRA", p1_trad_ira_mo, 0.0, p1_trad_ira_diff))
+                    if show_roth_401k:
+                        st.markdown(fmt_row("Roth 401(k)", p1_roth_401k_mo, p1_roth_match_mo, p1_roth_match_diff))
+                    if show_roth_ira:
+                        st.markdown(fmt_row("Roth IRA", p1_roth_ira_mo))
+                    if show_brokerage:
+                        st.markdown(fmt_row("Brokerage", p1_brok_mo))
+                with cont_col2:
+                    st.markdown("**Person 2 Monthly Savings**")
+                    if show_trad_401k:
+                        st.markdown(fmt_row("Trad 401(k)", p2_trad_401k_mo, p2_trad_match_mo, p2_trad_401k_diff))
+                    if show_trad_ira:
+                        st.markdown(fmt_row("Trad IRA", p2_trad_ira_mo, 0.0, p2_trad_ira_diff))
+                    if show_roth_401k:
+                        st.markdown(fmt_row("Roth 401(k)", p2_roth_401k_mo, p2_roth_match_mo, p2_roth_match_diff))
+                    if show_roth_ira:
+                        st.markdown(fmt_row("Roth IRA", p2_roth_ira_mo))
+                    if show_brokerage:
+                        st.markdown(fmt_row("Brokerage", p2_brok_mo))
+                with cont_col3:
+                    st.markdown("**Total Household Monthly**")
+                    st.metric("Total Monthly Saved", f"${total_saved:,.0f}")
+                    diff_sign = "+" if total_tax_differential_mo > 0 else "-"
+                    st.markdown(f"- **Employee:** \\${total_employee:,.0f} | **Employer:** \\${total_employer:,.0f}")
+                    st.markdown(f"- **Tax Differential:** {diff_sign}\\${abs(total_tax_differential_mo):,.0f}/mo | **Tax Burden:** \\${total_tax_burden_mo:,.0f}/mo")
 
-            if match_val > 0:
-                return f"- {label}: \\${val:,.0f} *(+ \\${match_val:,.0f} Match)*{diff_str}"
-            return f"- {label}: \\${val:,.0f}{diff_str}"
-
-
-        if is_single:
-            cont_col1, cont_col3 = st.columns(2)
-
-            with cont_col1:
-                st.markdown("**Person 1 Monthly Savings:**")
-                if show_trad_401k:
-                    st.markdown(fmt_row("Trad 401(k)", p1_trad_401k_mo, p1_trad_match_mo, p1_trad_401k_diff))
-                if show_trad_ira:
-                    st.markdown(fmt_row("Trad IRA", p1_trad_ira_mo, 0.0, p1_trad_ira_diff))
-                if show_roth_401k:
-                    st.markdown(fmt_row("Roth 401(k)", p1_roth_401k_mo, p1_roth_match_mo, p1_roth_match_diff))
-                if show_roth_ira:
-                    st.markdown(fmt_row("Roth IRA", p1_roth_ira_mo))
-                if show_brokerage:
-                    st.markdown(fmt_row("Brokerage", p1_brok_mo))
-            with cont_col3:
-                st.markdown("**Total Household Monthly:**")
-                st.markdown(f"- **Total Employee (Out of Pocket):** \\${total_employee:,.0f}")
-                st.markdown(f"- **Total Employer (% Matches):** \\${p1_trad_match_mo + p1_roth_match_mo:,.0f}")
-                if show_trad_401k:
-                    st.markdown(f"- **Total Employer (Flat/Bonus):** \\${p1_flat_mo:,.0f}")
-                st.metric("Total Monthly Saved", f"${total_saved:,.0f}")
-                diff_sign = "+" if total_tax_differential_mo > 0 else "-"
-                st.markdown(f"- **Total Tax Differential:** \\${diff_sign}${abs(total_tax_differential_mo):,.0f} / mo")
-                st.markdown(f"- **Total Tax Burden:** \\${total_tax_burden_mo:,.0f} / mo")
-
-        else:
-            cont_col1, cont_col2, cont_col3 = st.columns(3)
-
-            with cont_col1:
-                st.markdown("**Person 1 Monthly Savings:**")
-                if show_trad_401k:
-                    st.markdown(fmt_row("Trad 401(k)", p1_trad_401k_mo, p1_trad_match_mo, p1_trad_401k_diff))
-                if show_trad_ira:
-                    st.markdown(fmt_row("Trad IRA", p1_trad_ira_mo, 0.0, p1_trad_ira_diff))
-                if show_roth_401k:
-                    st.markdown(fmt_row("Roth 401(k)", p1_roth_401k_mo, p1_roth_match_mo, p1_roth_match_diff))
-                if show_roth_ira:
-                    st.markdown(fmt_row("Roth IRA", p1_roth_ira_mo))
-                if show_brokerage:
-                    st.markdown(fmt_row("Brokerage", p1_brok_mo))
-
-            with cont_col2:
-                st.markdown("**Person 2 Monthly Savings:**")
-                if show_trad_401k:
-                    st.markdown(fmt_row("Trad 401(k)", p2_trad_401k_mo, p2_trad_match_mo, p2_trad_401k_diff))
-                if show_trad_ira:
-                    st.markdown(fmt_row("Trad IRA", p2_trad_ira_mo, 0.0, p2_trad_ira_diff))
-                if show_roth_401k:
-                    st.markdown(fmt_row("Roth 401(k)", p2_roth_401k_mo, p2_roth_match_mo, p2_roth_match_diff))
-                if show_roth_ira:
-                    st.markdown(fmt_row("Roth IRA", p2_roth_ira_mo))
-                if show_brokerage:
-                    st.markdown(fmt_row("Brokerage", p2_brok_mo))
-
-            with cont_col3:
-                st.markdown("**Total Household Monthly:**")
-                st.markdown(f"- **Total Employee (Out of Pocket):** \\${total_employee:,.0f}")
-                st.markdown(
-                    f"- **Total Employer (% Matches):** \\${p1_trad_match_mo + p2_trad_match_mo + p1_roth_match_mo + p2_roth_match_mo:,.0f}"
-                )
-                if show_trad_401k:
-                    st.markdown(f"- **Total Employer (Flat/Bonus):** \\${p1_flat_mo + p2_flat_mo:,.0f}")
-                st.metric("Total Monthly Saved", f"${total_saved:,.0f}")
-                diff_sign = "+" if total_tax_differential_mo > 0 else "-"
-                st.markdown(f"- **Total Tax Differential:** \\${diff_sign}${abs(total_tax_differential_mo):,.0f} / mo")
-                st.markdown(f"- **Total Tax Burden:** \\${total_tax_burden_mo:,.0f} / mo")
-
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        # SUBSECTION: CURRENT TAX & PAYCHECK ARBITRAGE
-        with st.expander("Current Tax & Paycheck Arbitrage", expanded=True):
-
-            gross_wage_total = p1_salary + p1_bonus + (p2_salary + p2_bonus if not is_single else 0.0)
-
-            current_trad_401k_employee = p1_salary * p1_trad_401k_cont
-            if not is_single:
-                current_trad_401k_employee += p2_salary * p2_trad_401k_cont
-
-            current_trad_ira_annual = p1_trad_ira_mo * 12.0
-            if not is_single:
-                current_trad_ira_annual += p2_trad_ira_mo * 12.0
-
-            current_pre_tax_deductions_now = current_trad_401k_employee + current_trad_ira_annual
-
-            roth_match_annual = (p1_salary * p1_roth_401k_match)
-            if not is_single:
-                roth_match_annual += (p2_salary * p2_roth_401k_match)
-
-            # Current federal taxes with existing Traditional contributions.
-            taxable_gross_now = max(0.0, gross_wage_total - current_pre_tax_deductions_now + roth_match_annual)
-            actual_fed_tax_now = calc_fed_tax(taxable_gross_now, 1.0, is_single)
-
-            # Current-year federal tax savings from Traditional contributions.
-            base_fed_tax_now = calc_fed_tax(gross_wage_total + roth_match_annual, 1.0, is_single)
-            tax_savings_yr = base_fed_tax_now - actual_fed_tax_now
-            current_marginal_rate = get_marginal_rate(taxable_gross_now, is_single) * 100.0
-
+            st.markdown("---")
+            base_fed_tax_now = calc_fed_tax(gross_wage_total_for_tax + temp_roth_matches, 1.0, is_single)
+            tax_savings_yr = base_fed_tax_now - fed_tax_annual
+            current_marginal_rate = marginal_fed_rate * 100.0
             if not df.empty:
                 df_ret = df[df["Age"] >= retire_age]
                 total_ret_fed_tax = df_ret["Fed Ordinary Tax"].sum()
                 total_ret_gross_withdrawals = df_ret["Trad Withdrawals"].sum()
                 ret_effective_rate = (
-                        total_ret_fed_tax / total_ret_gross_withdrawals * 100.0
+                    total_ret_fed_tax / total_ret_gross_withdrawals * 100.0
                 ) if total_ret_gross_withdrawals > 0 else 0.0
             else:
                 ret_effective_rate = 0.0
 
             arb_col1, arb_col2, arb_col3 = st.columns(3)
-
-            with arb_col1:
-                st.metric(
-                    "Current Federal Marginal Bracket",
-                    f"{current_marginal_rate:.1f}%",
-                    help="The tax rate applied to your top dollar of federal taxable income today. This is the approximate rate you save by making Traditional contributions."
-                )
-
-            with arb_col2:
-                st.metric(
-                    "Upfront Federal Tax Savings",
-                    f"${tax_savings_yr:,.0f} / yr",
-                    help="Estimated annual federal income tax reduction from current Traditional contributions."
-                )
-
-            with arb_col3:
-                st.metric(
-                    "Effective Retirement Tax Rate",
-                    f"{ret_effective_rate:.1f}%",
-                    help="Your blended federal tax rate during retirement based on projected Traditional withdrawals."
-                )
+            arb_col1.metric("Current Federal Marginal Bracket", f"{current_marginal_rate:.1f}%")
+            arb_col2.metric("Upfront Federal Tax Savings", f"${tax_savings_yr:,.0f} / yr")
+            arb_col3.metric("Effective Retirement Tax Rate", f"{ret_effective_rate:.1f}%")
 
             if current_marginal_rate > (ret_effective_rate + 2.0):
-                st.success(
-                    f"**Tax Arbitrage Check:** You are currently avoiding taxes at **{current_marginal_rate:.1f}%**. "
-                    f"Your projected retirement tax rate is **{ret_effective_rate:.1f}%**. "
-                    f"*Verdict: Traditional contributions are highly efficient.*"
-                )
+                st.success(f"**Tax Arbitrage Check:** Avoiding **{current_marginal_rate:.1f}%** now vs. **{ret_effective_rate:.1f}%** in retirement — Traditional contributions are highly efficient.")
             elif current_marginal_rate < ret_effective_rate:
-                st.error(
-                    f"⚠️ **Tax Torpedo Warning:** You are avoiding taxes at **{current_marginal_rate:.1f}%** today, "
-                    f"but projected retirement tax rate is **{ret_effective_rate:.1f}%**. "
-                    f"*Verdict: Roth contributions may be attractive.*"
-                )
+                st.error(f"**Tax Torpedo Warning:** Avoiding **{current_marginal_rate:.1f}%** now vs. **{ret_effective_rate:.1f}%** in retirement — Roth contributions may be attractive.")
             else:
-                st.info(
-                    f"⚖️ **Tax Arbitrage Check:** Your current marginal rate and retirement effective rate are close. "
-                    f"Roth and Traditional are mathematically similar; consider Roth for future flexibility."
-                )
+                st.info("**Tax Arbitrage Check:** Current marginal rate and retirement effective rate are close.")
 
-            st.markdown("<br>", unsafe_allow_html=True)
+        with det_tab2:
+            solve_c1, solve_c2, solve_c3 = st.columns([1.2, 1.4, 1.4])
+            with solve_c1:
+                if st.button("Calculate Maximum Spend Limits", type="primary"):
+                    with st.spinner("Running optimization solvers..."):
+                        try:
+                            res_zero = opt.root_scalar(
+                                lambda x: float(run_simulation(x, allow_negative_brokerage=True)),
+                                bracket=[0, 3000000],
+                                method="brentq"
+                            )
+                            st.session_state.max_zero = float(res_zero.root)
+                        except ValueError:
+                            st.session_state.max_zero = 0.0
 
+                        try:
+                            res_stable = opt.root_scalar(
+                                lambda x: float(run_simulation(x, allow_negative_brokerage=True)) - portfolio_at_retire_val,
+                                bracket=[0, 3000000],
+                                method="brentq"
+                            )
+                            st.session_state.max_stable = float(res_stable.root)
+                        except ValueError:
+                            st.session_state.max_stable = 0.0
+                    st.rerun()
 
-            # SUBSECTION: PORTFOLIO MILESTONES & SOLVERS
-        st.subheader("Portfolio Milestones & Solvers")
+            with solve_c2:
+                st.metric("Max Spend (Die at $0)", f"${st.session_state.max_zero:,.0f}")
+            with solve_c3:
+                st.metric("Stable Spend (Preserve Principal)", f"${st.session_state.max_stable:,.0f}")
 
-        kpi1, kpi2, kpi3 = st.columns(3)
+            st.markdown("---")
+            tax_col1, tax_col2, tax_col3, tax_col4 = st.columns(4)
+            with tax_col1:
+                st.metric("Federal Tax (Living)", f"${tot_tax_living_val:,.0f}")
+                st.metric("Federal Cap Gains", f"${tot_tax_brokerage_val:,.0f}")
+            with tax_col2:
+                st.metric("State Tax (Retirement)", f"${tot_state_tax_retired_val:,.0f}")
+                st.metric("Early Penalties Paid", f"${tot_penalties_val:,.0f}")
+            with tax_col3:
+                st.metric("Tax-Free Roth Conversions", f"${tot_roth_conv_net_val:,.0f}")
+                st.metric("Medicare IRMAA Surcharges", f"${tot_irmaa_paid_val:,.0f}")
+            with tax_col4:
+                st.metric("RMD Overflows to Brokerage", f"${tot_rmd_overflow_net_val:,.0f}")
+                st.metric("Taxes: RMD Overflows", f"${tot_tax_rmd_val:,.0f}")
 
-        with kpi1:
-            st.metric(
-                "Total Social Security Received",
-                f"${tot_ss_received_val:,.0f}",
-                help="Lifetime cash flow generated by Social Security benefits (accounting for COLA if CPI is enabled)."
-            )
-
-        with kpi2:
-            st.metric(
-                "Portfolio Balance at Retirement",
-                f"${portfolio_at_retire_val:,.0f}",
-                help="Projected value of all accounts at the exact retirement age."
-            )
-
-            ret_row_data = df[df["Age"] == retire_age]
-            if not ret_row_data.empty:
-                r_trad = ret_row_data["Trad Ending"].iloc[0]
-                r_roth = ret_row_data["Roth Ending"].iloc[0]
-                r_brok = ret_row_data["Brok Ending"].iloc[0]
-            else:
-                r_trad = r_roth = r_brok = 0.0
-
-            st.caption(
-                f"**Retirement Breakdown:** Pre-Tax: \\${r_trad:,.0f} | Roth: \\${r_roth:,.0f} | Brokerage: \\${r_brok:,.0f}"
-            )
-
-        with kpi3:
-            st.metric(
-                f"Portfolio Balance at Age {target_lifespan}",
-                f"${end_of_life_balance:,.0f}",
-                help=f"Projected net worth across all accounts at your target lifespan age ({target_lifespan})."
-            )
-
-            eol_row_data = df[df["Age"] == target_lifespan]
-            if not eol_row_data.empty:
-                e_trad = eol_row_data["Trad Ending"].iloc[0]
-                e_roth = eol_row_data["Roth Ending"].iloc[0]
-                e_brok = eol_row_data["Brok Ending"].iloc[0]
-            else:
-                e_trad = e_roth = e_brok = 0.0
-
-            st.caption(
-                f"**End-of-Life Breakdown:** Pre-Tax: \\${e_trad:,.0f} | Roth: \\${e_roth:,.0f} | Brokerage: \\${e_brok:,.0f}"
-            )
-
-        st.markdown("##### Heavy Mathematics Solvers")
-
-        if st.button("Calculate Maximum Spend Limits"):
-            with st.spinner("Running heavy optimization solvers..."):
-                try:
-                    res_zero = opt.root_scalar(
-                        lambda x: float(run_simulation(x, allow_negative_brokerage=True)),
-                        bracket=[0, 3000000],
-                        method='brentq'
-                    )
-                    st.session_state.max_zero = float(res_zero.root)
-                except ValueError:
-                    st.session_state.max_zero = 0.0
-
-                try:
-                    res_stable = opt.root_scalar(
-                        lambda x: float(run_simulation(x, allow_negative_brokerage=True)) - portfolio_at_retire_val,
-                        bracket=[0, 3000000],
-                        method='brentq'
-                    )
-                    st.session_state.max_stable = float(res_stable.root)
-                except ValueError:
-                    st.session_state.max_stable = 0.0
-
-        kpi4, kpi5 = st.columns(2)
-
-        with kpi4:
-            st.metric(
-                "Max Allowable Pre-Tax Ret. Spend (Die at Zero)",
-                f"${st.session_state.max_zero:,.0f}",
-                help="The maximum sustainable gross withdrawal that depletes the entire portfolio to exactly $0 at the target lifespan age."
-            )
-
-        with kpi5:
-            st.metric(
-                "Stable Portfolio Pre-Tax Spend (Preserve Principal)",
-                f"${st.session_state.max_stable:,.0f}",
-                help="The exact sustainable gross withdrawal where terminal balance at target lifespan equals starting balance at retirement."
-            )
-
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        # SUBSECTION: TAX ANALYSIS & ADVANCED STRATEGY
-        st.subheader("Tax Analysis & Advanced Strategy")
-
-        tax_col1, tax_col2, tax_col3, tax_col4 = st.columns(4)
-
-        with tax_col1:
-            st.metric(
-                "Federal Tax (Retirement Living)",
-                f"${tot_tax_living_val:,.0f}",
-                help="Cumulative federal income taxes paid on withdrawals used directly to fund your baseline living expenses."
-            )
-
-            st.metric(
-                "Federal Cap Gains (Retirement)",
-                f"${tot_tax_brokerage_val:,.0f}",
-                help="Cumulative federal long-term capital gains taxes automatically evaluated across progressive IRS brackets."
-            )
-
-        with tax_col2:
-            st.metric(
-                "State Tax (Retirement)",
-                f"${tot_state_tax_retired_val:,.0f}",
-                help="Total state income taxes paid on pre-tax distributions and capital gains during the decumulation phase."
-            )
-
-            st.metric(
-                "Total Early Penalties Paid",
-                f"${tot_penalties_val:,.0f}",
-                help="Total 10% IRS penalties incurred from forced early pre-tax withdrawals prior to penalty age."
-            )
-
-        with tax_col3:
-            st.metric(
-                "Total Tax-Free Roth Conversions",
-                f"${tot_roth_conv_net_val:,.0f}",
-                help="Cumulative surplus net withdrawals successfully rolled into Roth accounts during Phase 2 (ages 60 to 74)."
-            )
-
-            st.metric(
-                "Medicare IRMAA Surcharges",
-                f"${tot_irmaa_paid_val:,.0f}",
-                help="Total extra premiums paid for Medicare Part B and D due to high MAGI."
-            )
-
-        with tax_col4:
-            st.metric(
-                "Total RMD Overflows to Brokerage",
-                f"${tot_rmd_overflow_net_val:,.0f}",
-                help="Cumulative after-tax distributions forced by IRS RMDs (age 75+) that exceeded living expenses and swept into Taxable accounts."
-            )
-
-            st.metric(
-                "Taxes: RMD Overflows",
-                f"${tot_tax_rmd_val:,.0f}",
-                help="Cumulative federal taxes paid on mandatory RMD withdrawals that exceeded your lifestyle spending requirements."
-            )
-
-        st.markdown("---")
-
-        st.subheader("Account Balances Over Time")
-
-        potential_cols = [
-            "P1 Trad 401(k)",
-            "P1 Trad IRA",
-            "P1 Roth 401(k)",
-            "P1 Roth IRA",
-            "P1 Brokerage"
-        ]
-        if not is_single:
-            potential_cols.extend([
-                "P2 Trad 401(k)",
-                "P2 Trad IRA",
-                "P2 Roth 401(k)",
-                "P2 Roth IRA",
-                "P2 Brokerage"
-            ])
-
-        # Filter out accounts that never had any money in them
-        active_cols = [col for col in potential_cols if col in df.columns and df[col].max() > 0]
-
-        if not df.empty and active_cols:
-            # Determine balances at retirement age (or max across lifespan if retirement row isn't found)
-            ret_row = df[df["Age"] == retire_age-1]
-            if not ret_row.empty:
-                # Largest balance at retirement goes first (base layer at y=0)
-                active_cols.sort(key=lambda col: float(ret_row[col].iloc[0]), reverse=True)
-            else:
-                active_cols.sort(key=lambda col: float(df[col].max()), reverse=True)
-
-            # Reshape data to long format so category_orders explicitly dictates bottom-to-top stacking
-            df_chart_long = df.melt(
-                id_vars=["Age"],
-                value_vars=active_cols,
-                var_name="Account",
-                value_name="Balance"
-            )
-
-            fig = px.area(
-                df_chart_long,
-                x="Age",
-                y="Balance",
-                color="Account",
-                category_orders={"Account": active_cols}
-            )
-
-            fig.update_layout(
-                yaxis_title="Account Balance ($)",
-                xaxis_title="Age",
-                legend=dict(
-                    title_text="Account",
-                    traceorder="reversed"  # Legend top-to-bottom mirrors visual stack top-to-bottom
-                ),
-                height=450,
-                margin=dict(t=30, b=0, l=0, r=0)
-            )
-
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No active accounts with balances to display.")
-        # ==========================================
-        # SECTION 8: LIFETIME PROJECTION & AUTOMATED WATERFALL
-        # ==========================================
-        st.subheader("8. Lifetime Projection & Automated Waterfall")
-        st.dataframe(df, use_container_width=True)
+        with det_tab3:
+            st.dataframe(df, use_container_width=True)
 
     # ==========================================
     # TAB 2: USER MANUAL
