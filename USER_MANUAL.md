@@ -21,10 +21,10 @@ Click the sidebar arrow (`>`) in the top-left corner to open the settings panel:
 
 ### Step 2: Enter Your Household & Financial Inputs
 Use the top navigation buttons in the **Retirement Dashboard** tab (one section opens at a time):
-* **⚙️ Global & Accounts:** Choose **1 Person** (Single) or **2 People** (Married Filing Jointly), toggle the **Retirement Spending Smile**, **Model Inflation (Nominal Dollars & CPI)**, and **Calculate Medicare IRMAA Surcharges (Age 65+)**, and check only the account types your household uses. Unchecked account tabs are hidden automatically.
+* **⚙️ Global & Accounts:** Choose **1 Person** (Single) or **2 People** (Married Filing Jointly), toggle the **Retirement Spending Smile**, **Model Inflation (Nominal Dollars & CPI)**, **Calculate Medicare IRMAA Surcharges (Age 65+)**, and **Model Pre-65 ACA Healthcare & Subsidies** (with your **Benchmark ACA Silver Premium ($/yr)** and whether to **Enforce 400% FPL ACA Subsidy Cliff**), and check only the account types your household uses. Unchecked account tabs are hidden automatically.
 * **💵 Salaries:** Enter each person's base salary, annual cash bonus, and expected annual percentage raise.
 * **🎯 Macro, SS & Returns:** Set your **Current Age**, **Retirement Age**, **Target Lifespan**, and **Target Gross Ret. Spend ($)**, configure **Social Security Benefits**, and choose your **Return Assumption Strategy** (either one **Unified Portfolio** or separate returns and glide paths under **Asset Location (By Tax Bucket)**).
-* **🏦 Pre-Tax (401k/IRA)**, **🛡️ Post-Tax (Roth)**, and **📈 Taxable (Brokerage):** Enter current balances, employee/employer contributions, and whether to **Roll Roth 401(k) into Roth IRA at Retirement**.
+* **🏦 Pre-Tax (401k/IRA)**, **🛡️ Post-Tax (Roth)**, and **📈 Taxable (Brokerage):** Enter current balances, starting contribution/cost basis (so existing unrealized gains and penalty-free Roth basis are modeled accurately), employee/employer contributions, and whether to **Roll Roth 401(k) into Roth IRA at Retirement**.
 
 ### Step 3: Interpret Your Results
 * **Top KPI Strip:** Review **Portfolio at Retirement**, **Balance at Death**, **Total Social Security**, **Depletion Age** (`Never` if your money lasts through your target lifespan), and **Max Spend (Die at $0)**.
@@ -33,8 +33,8 @@ Use the top navigation buttons in the **Retirement Dashboard** tab (one section 
   * **Account Mix: Retirement vs. Death** compares your Pre-Tax, Post-Tax (Roth), and Taxable (Brokerage) split at retirement versus at your target lifespan.
 * **Detail Tabs:**
   * **💰 Monthly Savings & Tax Arbitrage:** Breaks down monthly employee savings, employer matches/flat contributions, per-account monthly tax impact, and compares your **Current Federal Marginal Bracket** against your projected **Effective Retirement Tax Rate** to highlight whether Traditional or Roth contributions are more tax-efficient.
-  * **🧮 Taxes, Solvers & Strategy:** Click **Calculate Maximum Spend Limits** to solve for the highest sustainable spending that either finishes at `$0` or preserves your retirement principal, and inspect lifetime retirement tax totals, Roth conversions, IRMAA surcharges, and RMD overflows.
-  * **📋 Year-by-Year Ledger:** Displays the complete annual cash-flow table (`Beginning + Additions - Withdrawals + Growth = Ending`) alongside taxes, RMDs, Social Security, and individual account balances for every year.
+  * **🧮 Taxes, Solvers & Strategy:** Click **Calculate Maximum Spend Limits** to solve for the highest sustainable spending that either finishes at `$0` or preserves your retirement principal, and inspect lifetime retirement tax totals, Roth conversions, Pre-65 ACA premiums and subsidies captured, IRMAA surcharges, and RMD overflows.
+  * **📋 Year-by-Year Ledger:** Displays the complete annual cash-flow table (`Beginning + Additions - Withdrawals + Growth = Ending`) alongside taxes, RMDs, Social Security, Roth conversions, ACA premiums/subsidies, ending Brokerage/Roth basis, and individual account balances for every year.
 
 ### Step 4: Stress-Test Against Market Volatility
 Open the **Monte Carlo Stress Test** tab to test how your plan holds up when investment returns vary unpredictably from year to year (especially **Sequence of Returns Risk** right around retirement). Set **Number of Simulations** (`100–1,000`), **Pre-Retirement Volatility (Standard Deviation %)**, and **Post-Retirement Volatility (Standard Deviation %)**, then click **Run Monte Carlo Simulation** to view your **Probability of Success**, **Median Terminal Balance**, and 10th / 50th / 90th percentile portfolio curves.
@@ -70,9 +70,9 @@ In **Unified Portfolio** mode, all accounts share one return and glide path. In 
 
 ### 2.4 Working Years (Accumulation)
 * **401(k) Contributions & Matches:** Employee percentage contributions and employer matches apply to **base salary** (which grows each year by your annual raise percentage), plus any fixed annual flat employer bonus.
-* **IRA & Brokerage Contributions:** Monthly amounts are multiplied by 12 each year. Taxable brokerage contributions also increase your **cost basis** dollar-for-dollar so only actual investment gains are taxed when sold later.
+* **IRA & Brokerage Contributions:** Monthly amounts are multiplied by 12 each year. Taxable brokerage contributions increase your **cost basis** dollar-for-dollar, and Roth IRA/401(k) contributions increase your **contribution basis** dollar-for-dollar (separate from investment earnings).
 * **Compounding:** Working-year contributions are added at the start of the year and earn the full year's investment return.
-* **Roth 401(k) Rollover:** If enabled, each person's Roth 401(k) balance is automatically rolled into their Roth IRA at retirement age.
+* **Roth 401(k) Rollover:** If enabled, each person's Roth 401(k) balance and contribution basis are automatically rolled into their Roth IRA at retirement age—unlocking Roth IRA contribution-first withdrawal ordering instead of pro-rata earnings penalties during early retirement.
 
 ### 2.5 Social Security Benefits & Taxation
 * **Default Benefit Estimate:** Before you enter a custom figure, **FRA Base ($/mo)** is estimated from your starting salary and bonus using the Social Security bend-point formula.
@@ -80,25 +80,26 @@ In **Unified Portfolio** mode, all accounts share one return and glide path. In 
 * **Benefit Payout Projection:** Scales scheduled benefits to `100%`, `78%` (2032 SSA depletion estimate), or `74%` (2032 CBO depletion estimate).
 * **Taxation:** Between `0%` and `85%` of your Social Security benefit becomes federally taxable depending on your **provisional income** (`Other Taxable Income + Capital Gains + 50% of Social Security`) relative to statutory thresholds (`$25,000 / $34,000` for Single; `$32,000 / $44,000` for Married Filing Jointly).
 
-### 2.6 The Three-Phase Retirement Withdrawal Strategy
-During retirement, annual spending, taxes, and any IRMAA surcharges are withdrawn before applying that year's investment growth to the remaining balances:
+### 2.6 Basis Tracking & Intelligent Retirement Withdrawals / Conversions
+During retirement, annual spending, taxes, and any ACA/IRMAA healthcare costs are solved before applying that year's investment growth to the remaining balances. Instead of using a fixed bucket order or tying Roth conversions to the early-withdrawal penalty age, the engine optimizes your withdrawals and conversions each year based on your marginal tax brackets, cost basis, Social Security taxation, ACA subsidies, and IRMAA cliffs:
 
-1. **Phase 1 — Early Retirement / Penalty Years (Before Penalty Age):**
-   * Social Security (if active) funds living expenses first; any after-tax surplus is invested in your Taxable Brokerage (increasing cost basis).
-   * To avoid early withdrawal penalties on Traditional accounts, any remaining spending need is drawn **first from Roth accounts**, **second from Taxable Brokerage** (solving dynamically for capital gains taxes and any Social Security tax interaction), and **only from Traditional accounts as a last resort** (accounting for ordinary income tax, applicable state tax, and the early withdrawal penalty).
-2. **Phase 2 — Levelized Drawdown (Penalty Age through Age Before RMDs):**
-   * Instead of leaving pre-tax money untouched until RMDs force large tax spikes, the engine calculates a **levelized annual payout** that smoothly amortizes your Traditional balance over your remaining target lifespan.
-   * Each year it withdraws enough from Traditional accounts to cover the greater of your spending need or that levelized target.
-   * **Automatic Roth Conversions:** If your levelized Traditional withdrawal plus Social Security provides more after-tax cash than you need to spend, the surplus from your Traditional withdrawal is automatically swept into your **Roth IRA** as a tax-free growth conversion (split evenly between spouses for couples). Any extra surplus beyond that goes to Taxable Brokerage.
-   * If Traditional withdrawals and Social Security do not fully cover your spending, the gap is filled from **Roth** first, then **Taxable Brokerage**.
-3. **Phase 3 — Required Minimum Distributions (RMD Start Age and Beyond):**
-   * Calculates mandatory IRS distributions by dividing your starting Traditional balance by the IRS Uniform Lifetime Table life-expectancy factor for your age (e.g., `24.6` at age 75, `20.2` at 80, `12.2` at 90).
-   * Withdraws at least the greater of your RMD, the levelized amount, or your spending need.
-   * **RMD Overflows:** Once RMDs begin, excess after-tax distributions above your spending need can no longer be converted to Roth and are instead invested in your **Taxable Brokerage**, establishing new cost basis.
+* **Basis & IRS Roth Ordering Rules:**
+  * **Taxable Brokerage:** Tracks each person's cost basis separately from market balance so only the realized gain portion `(Balance − Basis) / Balance` is counted toward taxable capital gains and MAGI.
+  * **Roth Accounts Before Penalty Age:** Follows IRS ordering rules—**Roth IRA original contribution basis** comes out first (`0%` tax, `0%` penalty), followed by **5-year seasoned Roth conversion principal** (`0%` tax, `0%` penalty), then **unseasoned conversion principal** (`0%` ordinary tax, early penalty applies), then **Roth 401(k) pro-rata** (if not rolled over) and **Roth IRA earnings** (ordinary tax + early penalty). From **Early Withdrawal Penalty Age** onward, all Roth withdrawals are tax- and penalty-free.
+* **Decoupled, Opportunistic Roth Conversions:**
+  * Converting Traditional funds to a Roth IRA does not incur the early-withdrawal penalty at any age. Before **RMD Start Age**, the engine evaluates whether converting Traditional dollars at today's marginal tax/ACA/IRMAA cost improves long-term after-tax wealth compared to letting those dollars compound into future RMD and Social Security brackets—converting at optimal tax/ACA/IRMAA breakpoints even before penalty age when non-penalized cash is available to pay the tax.
+* **Smart Account Blending Across Phases:**
+  1. **Early Retirement / Before Penalty Age:** Covers living expenses and conversion taxes without triggering early withdrawal penalties by blending **Taxable Brokerage** (filling `0%` federal capital gains space while staying under ACA/IRMAA cliffs) and **penalty-free Roth basis / seasoned conversions** (used to avoid expensive capital gains, Social Security tax spikes, or crossing ACA cliffs). Penalized early draws from unseasoned conversions, Roth earnings, or Traditional accounts are used only as a last resort.
+  2. **Post-Penalty / Pre-RMD Years:** Draws Traditional funds up to the most tax-efficient target (covering living expenses and converting surplus into Roth IRAs), while blending **Taxable Brokerage** and **Roth** for any remaining spending so you don't spill into unnecessary tax brackets or ACA/IRMAA cliffs.
+  3. **RMD Years (`RMD Start Age` and Beyond):** Enforces mandatory IRS distributions (`Traditional Balance / IRS Uniform Lifetime Divisor`), evaluates whether taking extra Traditional funds is advantageous, and sweeps any excess net RMD above spending needs into **Taxable Brokerage** (establishing new cost basis).
 
-### 2.7 Capital Gains, Medicare IRMAA & Maximum Spend Solvers
-* **Taxable Brokerage Withdrawals:** Whenever cash is drawn from Brokerage, the engine calculates the embedded gain ratio `(Balance - Basis) / Balance` across both spouses' accounts proportionally, stacks realized gains onto ordinary income across the `0%`, `15%`, and `20%` federal long-term capital gains brackets, applies state tax on gains, accounts for any extra Social Security benefits pulled into taxation, and reduces remaining cost basis proportionally.
-* **Medicare IRMAA Surcharges:** When enabled for age `65+`, the engine checks your Modified Adjusted Gross Income (`Ordinary Income + Realized Capital Gains + Taxable Social Security`) against the 5 federal IRMAA brackets (for Single or Married Filing Jointly) and pays any required Part B and Part D surcharges from Roth first, then Taxable Brokerage.
+### 2.7 Capital Gains, ACA Subsidies, Medicare IRMAA & Maximum Spend Solvers
+* **Taxable Brokerage Withdrawals:** Whenever cash is drawn from Brokerage, the engine calculates the embedded gain ratio across both spouses' accounts proportionally, stacks realized gains onto ordinary income across the `0%`, `15%`, and `20%` federal long-term capital gains brackets, applies state tax on gains, accounts for any extra Social Security benefits pulled into taxation, and reduces remaining cost basis proportionally.
+* **Pre-65 ACA Healthcare & Subsidies:** When enabled for retired years under age `65`, the engine evaluates your household's Modified Adjusted Gross Income (`Ordinary Income + Realized Capital Gains + Taxable Social Security`) against the Federal Poverty Level (`$15,060` Single / `$20,440` MFJ, indexed with inflation):
+  * Below `100%` FPL, marketplace Premium Tax Credits are `$0` (so the optimizer aims for at least `100%` FPL via Traditional withdrawals or Roth conversions when Traditional funds exist).
+  * With **Enforce 400% FPL ACA Subsidy Cliff** checked, subsidies drop to `$0` above `400%` FPL; unchecked, expected household contributions cap smoothly at `8.5%` of MAGI.
+  * Net out-of-pocket premiums (`Benchmark Premium − Subsidy`) are paid from your portfolio, and the optimizer actively protects valuable ACA cliffs by shifting excess spending to Roth or low-gain Brokerage basis.
+* **Medicare IRMAA Surcharges:** When enabled for age `65+`, the engine checks your Modified Adjusted Gross Income against the 5 federal IRMAA brackets (for Single or Married Filing Jointly) and pays any required Part B and Part D surcharges while guiding Traditional/Brokerage withdrawals to avoid crossing IRMAA cliffs whenever Roth funds can top off spending.
 * **Maximum Spend Solvers:**
   * **Max Spend (Die at $0):** Searches for the highest gross annual retirement income target that brings your total portfolio to `$0` at your **Target Lifespan**.
   * **Stable Spend (Preserve Principal):** Searches for the highest gross annual retirement income target that ends at your **Target Lifespan** with the exact same total balance you had at retirement.
@@ -114,7 +115,7 @@ Keep these simplifying assumptions in mind when evaluating your plan:
 3. **No Automatic IRS Contribution Caps:** The dashboard does not automatically cap 401(k) or IRA contributions at annual IRS dollar limits—verify that your entered percentages and monthly amounts fit within eligible limits.
 4. **State & Local Tax Rules:** State tax is modeled as a flat effective percentage. Checking **State Exempts Retirement Income** exempts Traditional withdrawals from state tax, while realized brokerage capital gains remain subject to the entered state tax rate. Local Earned Income Tax applies only to working wages, not retirement income.
 5. **Brokerage Tax Treatment:** All realized brokerage gains are treated as **long-term capital gains**, and annual dividend tax drag is assumed to be reflected in your entered brokerage return.
-6. **Current-Year IRMAA Evaluation:** Medicare IRMAA surcharges are evaluated using current-year MAGI rather than the IRS's 2-year lookback.
+6. **Current-Year ACA/IRMAA Evaluation & Basis:** ACA subsidies and Medicare IRMAA surcharges are evaluated using current-year MAGI (rather than the IRS's 2-year IRMAA lookback), and starting Roth/Brokerage basis defaults to your entered starting balance unless you customize the basis fields. Also note that Roth conversion taxes in Phase 1 are funded from available non-penalized cash flow (Social Security, Brokerage, or penalty-free Roth basis).
 7. **Shared Household Ages:** **Current Age**, **Retirement Age**, and **Target Lifespan** apply to both people in a 2-person plan (Social Security claiming ages are configured individually).
 8. **Bonuses vs. Base Raises:** Annual raises compound base salaries over working years; annual bonuses remain constant in working-year monthly tax-arbitrage estimates and initial Social Security estimates.
 9. **Independent Normal Market Returns:** In the Monte Carlo tab, each tax bucket's annual return is drawn independently from a normal distribution without cross-bucket correlation or extreme fat-tail crash modeling.

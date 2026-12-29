@@ -54,6 +54,8 @@ def render_results(df: pd.DataFrame, sim_results: Dict[str, Any], params: Dict[s
     tot_tax_brokerage_val = sim_results["tot_tax_brokerage"]
     tot_state_tax_retired_val = sim_results["tot_state_tax_retired"]
     tot_irmaa_paid_val = sim_results["tot_irmaa_paid"]
+    tot_aca_paid_val = sim_results.get("tot_aca_paid", 0.0)
+    tot_aca_subsidy_val = sim_results.get("tot_aca_subsidy", 0.0)
     tot_ss_received_val = sim_results["tot_ss_received"]
     depletion_age_val = sim_results["depletion_age"]
 
@@ -459,18 +461,28 @@ def render_results(df: pd.DataFrame, sim_results: Dict[str, Any], params: Dict[s
             st.metric(
                 "Early Penalties Paid",
                 f"${tot_penalties_val:,.0f}",
-                help="Cumulative IRS early withdrawal penalties assessed on pre-tax withdrawals taken before the penalty-free age."
+                help="Cumulative IRS early withdrawal penalties assessed on pre-tax or non-qualifying Roth withdrawals taken before the penalty-free age."
+            )
+            st.metric(
+                "ACA Premiums Paid (Pre-65)",
+                f"${tot_aca_paid_val:,.0f}",
+                help="Cumulative net out-of-pocket ACA marketplace premiums paid during retired years under age 65 when ACA modeling is enabled."
             )
         with tax_col3:
             st.metric(
-                "Tax-Free Roth Conversions",
+                "Roth Conversions",
                 f"${tot_roth_conv_net_val:,.0f}",
-                help="Cumulative net surplus from levelized pre-tax withdrawals converted into Roth IRAs prior to RMD start age."
+                help="Cumulative Traditional balances converted into Roth IRAs (both before and after penalty age) prior to RMD start age."
             )
             st.metric(
                 "Medicare IRMAA Surcharges",
                 f"${tot_irmaa_paid_val:,.0f}",
                 help="Cumulative Medicare Part B and Part D income-related surcharges paid at age 65+ when IRMAA modeling is enabled."
+            )
+            st.metric(
+                "ACA Subsidies Captured",
+                f"${tot_aca_subsidy_val:,.0f}",
+                help="Cumulative ACA marketplace Premium Tax Credits captured during retired years under age 65 when ACA modeling is enabled."
             )
         with tax_col4:
             st.metric(

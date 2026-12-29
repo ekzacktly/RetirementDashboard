@@ -16,6 +16,9 @@ def init_inputs(config: Dict[str, Any]) -> Dict[str, Any]:
             "use_cpi": bool(config.get("use_cpi", False)),
             "cpi_rate": float(config.get("cpi_rate", 2.5)),
             "use_irmaa": bool(config.get("use_irmaa", False)),
+            "use_aca": bool(config.get("use_aca", False)),
+            "aca_annual_premium": float(config.get("aca_annual_premium", 16000.0)),
+            "aca_enforce_cliff": bool(config.get("aca_enforce_cliff", True)),
             "show_trad_401k": bool(config.get("show_trad_401k", True)),
             "show_trad_ira": bool(config.get("show_trad_ira", True)),
             "show_roth_401k": bool(config.get("show_roth_401k", True)),
@@ -64,20 +67,26 @@ def init_inputs(config: Dict[str, Any]) -> Dict[str, Any]:
             "p2_trad_ira_start": float(config["p2_trad_ira_start"]),
             "p2_trad_ira_mo": float(config["p2_trad_ira_mo"]),
             "p1_roth_401k_start": float(config["p1_roth_401k_start"]),
+            "p1_roth_401k_start_basis": float(config.get("p1_roth_401k_start_basis", config["p1_roth_401k_start"])),
             "p1_roth_401k_cont": float(config["p1_roth_401k_cont"]),
             "p1_roth_401k_match": float(config.get("p1_roth_401k_match", 0.0)),
             "p1_rollover_roth_at_retire": bool(config.get("p1_rollover_roth_at_retire", True)),
             "p1_roth_ira_start": float(config["p1_roth_ira_start"]),
+            "p1_roth_ira_start_basis": float(config.get("p1_roth_ira_start_basis", config["p1_roth_ira_start"])),
             "p1_roth_ira_mo": float(config["p1_roth_ira_mo"]),
             "p2_roth_401k_start": float(config["p2_roth_401k_start"]),
+            "p2_roth_401k_start_basis": float(config.get("p2_roth_401k_start_basis", config["p2_roth_401k_start"])),
             "p2_roth_401k_cont": float(config["p2_roth_401k_cont"]),
             "p2_roth_401k_match": float(config.get("p2_roth_401k_match", 0.0)),
             "p2_rollover_roth_at_retire": bool(config.get("p2_rollover_roth_at_retire", True)),
             "p2_roth_ira_start": float(config["p2_roth_ira_start"]),
+            "p2_roth_ira_start_basis": float(config.get("p2_roth_ira_start_basis", config["p2_roth_ira_start"])),
             "p2_roth_ira_mo": float(config["p2_roth_ira_mo"]),
             "p1_brok_start": float(config["p1_brok_start"]),
+            "p1_brok_start_basis": float(config.get("p1_brok_start_basis", config["p1_brok_start"])),
             "p1_brok_mo": float(config["p1_brok_mo"]),
             "p2_brok_start": float(config["p2_brok_start"]),
+            "p2_brok_start_basis": float(config.get("p2_brok_start_basis", config["p2_brok_start"])),
             "p2_brok_mo": float(config["p2_brok_mo"]),
         }
 
@@ -172,6 +181,26 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         value=inp["use_irmaa"],
                         help="Evaluates your MAGI against Medicare cliffs and deducts required surcharges for Part B and Part D."
                     )
+
+                    inp["use_aca"] = st.checkbox(
+                        "Model Pre-65 ACA Healthcare & Subsidies",
+                        value=inp["use_aca"],
+                        help="Models ACA marketplace subsidies and out-of-pocket premiums for retired years before age 65, guiding withdrawals and Roth conversions around MAGI thresholds."
+                    )
+
+                    if inp["use_aca"]:
+                        inp["aca_annual_premium"] = st.number_input(
+                            "Benchmark ACA Silver Premium ($/yr)",
+                            value=float(inp["aca_annual_premium"]),
+                            min_value=0.0,
+                            step=500.0,
+                            help="Estimated unsubsidized annual benchmark Silver plan premium for your household in today's dollars before age 65."
+                        )
+                        inp["aca_enforce_cliff"] = st.checkbox(
+                            "Enforce 400% FPL ACA Subsidy Cliff",
+                            value=inp["aca_enforce_cliff"],
+                            help="If checked, ACA subsidies drop to $0 above 400% of the Federal Poverty Level (statutory rule). Uncheck to model an 8.5% MAGI cap with no cliff."
+                        )
 
                 with cfg_col2:
                     st.markdown("**Active Account Types**")
@@ -594,6 +623,13 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                             step=5000.0,
                             help="Person 1's current Roth 401(k) balance at the start of the simulation."
                         )
+                        inp["p1_roth_401k_start_basis"] = st.number_input(
+                            "P1 Roth 401(k) Contrib Basis ($)",
+                            value=float(inp["p1_roth_401k_start_basis"]),
+                            min_value=0.0,
+                            step=5000.0,
+                            help="Portion of Person 1's starting Roth 401(k) balance from original contributions (rolls into Roth IRA contribution basis at retirement if rollover is enabled)."
+                        )
                         inp["p1_roth_401k_cont"] = st.number_input(
                             "P1 Roth 401(k) Contrib (%)",
                             value=float(inp["p1_roth_401k_cont"]),
@@ -609,7 +645,7 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         inp["p1_rollover_roth_at_retire"] = st.checkbox(
                             "Roll P1 Roth 401(k) into Roth IRA at Retirement",
                             value=bool(inp["p1_rollover_roth_at_retire"]),
-                            help="Automatically transfers Person 1's Roth 401(k) balance into their Roth IRA at retirement age."
+                            help="Automatically transfers Person 1's Roth 401(k) balance and contribution basis into their Roth IRA at retirement age."
                         )
                     if inp["show_roth_ira"]:
                         inp["p1_roth_ira_start"] = st.number_input(
@@ -618,11 +654,18 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                             step=5000.0,
                             help="Person 1's current Roth IRA balance at the start of the simulation."
                         )
+                        inp["p1_roth_ira_start_basis"] = st.number_input(
+                            "P1 Roth IRA Contrib Basis ($)",
+                            value=float(inp["p1_roth_ira_start_basis"]),
+                            min_value=0.0,
+                            step=5000.0,
+                            help="Portion of Person 1's starting Roth IRA balance from original contributions, which can be withdrawn tax- and penalty-free at any age."
+                        )
                         inp["p1_roth_ira_mo"] = st.number_input(
                             "P1 Roth IRA Monthly ($)",
                             value=float(inp["p1_roth_ira_mo"]),
                             step=100.0,
-                            help="Person 1's monthly after-tax contribution to a Roth IRA during working years."
+                            help="Person 1's monthly after-tax contribution to a Roth IRA during working years (adds dollar-for-dollar to Roth IRA basis)."
                         )
 
                 with col4b:
@@ -634,6 +677,14 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                             step=5000.0,
                             disabled=is_single,
                             help="Person 2's current Roth 401(k) balance at the start of the simulation."
+                        )
+                        inp["p2_roth_401k_start_basis"] = st.number_input(
+                            "P2 Roth 401(k) Contrib Basis ($)",
+                            value=float(inp["p2_roth_401k_start_basis"]),
+                            min_value=0.0,
+                            step=5000.0,
+                            disabled=is_single,
+                            help="Portion of Person 2's starting Roth 401(k) balance from original contributions (rolls into Roth IRA contribution basis at retirement if rollover is enabled)."
                         )
                         inp["p2_roth_401k_cont"] = st.number_input(
                             "P2 Roth 401(k) Contrib (%)",
@@ -653,7 +704,7 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                             "Roll P2 Roth 401(k) into Roth IRA at Retirement",
                             value=bool(inp["p2_rollover_roth_at_retire"]),
                             disabled=is_single,
-                            help="Automatically transfers Person 2's Roth 401(k) balance into their Roth IRA at retirement age."
+                            help="Automatically transfers Person 2's Roth 401(k) balance and contribution basis into their Roth IRA at retirement age."
                         )
                     if inp["show_roth_ira"]:
                         inp["p2_roth_ira_start"] = st.number_input(
@@ -663,12 +714,20 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                             disabled=is_single,
                             help="Person 2's current Roth IRA balance at the start of the simulation."
                         )
+                        inp["p2_roth_ira_start_basis"] = st.number_input(
+                            "P2 Roth IRA Contrib Basis ($)",
+                            value=float(inp["p2_roth_ira_start_basis"]),
+                            min_value=0.0,
+                            step=5000.0,
+                            disabled=is_single,
+                            help="Portion of Person 2's starting Roth IRA balance from original contributions, which can be withdrawn tax- and penalty-free at any age."
+                        )
                         inp["p2_roth_ira_mo"] = st.number_input(
                             "P2 Roth IRA Monthly ($)",
                             value=float(inp["p2_roth_ira_mo"]),
                             step=100.0,
                             disabled=is_single,
-                            help="Person 2's monthly after-tax contribution to a Roth IRA during working years."
+                            help="Person 2's monthly after-tax contribution to a Roth IRA during working years (adds dollar-for-dollar to Roth IRA basis)."
                         )
 
             elif active_tab == "brokerage":
@@ -681,7 +740,14 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         "P1 Brokerage Start Bal",
                         value=float(inp["p1_brok_start"]),
                         step=5000.0,
-                        help="Person 1's current taxable brokerage balance (also used as initial cost basis)."
+                        help="Person 1's current taxable brokerage market value at the start of the simulation."
+                    )
+                    inp["p1_brok_start_basis"] = st.number_input(
+                        "P1 Brokerage Cost Basis ($)",
+                        value=float(inp["p1_brok_start_basis"]),
+                        min_value=0.0,
+                        step=5000.0,
+                        help="Cost basis of Person 1's starting brokerage balance; gains above basis are taxed as long-term capital gains when withdrawn."
                     )
                     inp["p1_brok_mo"] = st.number_input(
                         "P1 Brokerage Monthly ($)",
@@ -696,7 +762,15 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         value=float(inp["p2_brok_start"]),
                         step=5000.0,
                         disabled=is_single,
-                        help="Person 2's current taxable brokerage balance (also used as initial cost basis)."
+                        help="Person 2's current taxable brokerage market value at the start of the simulation."
+                    )
+                    inp["p2_brok_start_basis"] = st.number_input(
+                        "P2 Brokerage Cost Basis ($)",
+                        value=float(inp["p2_brok_start_basis"]),
+                        min_value=0.0,
+                        step=5000.0,
+                        disabled=is_single,
+                        help="Cost basis of Person 2's starting brokerage balance; gains above basis are taxed as long-term capital gains when withdrawn."
                     )
                     inp["p2_brok_mo"] = st.number_input(
                         "P2 Brokerage Monthly ($)",
@@ -714,6 +788,9 @@ def unpack_params(inp: Dict[str, Any], sidebar_params: Dict[str, Any]) -> Dict[s
     use_cpi = inp["use_cpi"]
     cpi_rate = (inp["cpi_rate"] / 100.0) if use_cpi else 0.0
     use_irmaa = inp["use_irmaa"]
+    use_aca = bool(inp["use_aca"])
+    aca_annual_premium = float(inp["aca_annual_premium"])
+    aca_enforce_cliff = bool(inp["aca_enforce_cliff"])
 
     show_trad_401k = inp["show_trad_401k"]
     show_trad_ira = inp["show_trad_ira"]
@@ -774,6 +851,9 @@ def unpack_params(inp: Dict[str, Any], sidebar_params: Dict[str, Any]) -> Dict[s
         "use_cpi": use_cpi,
         "cpi_rate": cpi_rate,
         "use_irmaa": use_irmaa,
+        "use_aca": use_aca,
+        "aca_annual_premium": aca_annual_premium,
+        "aca_enforce_cliff": aca_enforce_cliff,
         "show_trad_401k": show_trad_401k,
         "show_trad_ira": show_trad_ira,
         "show_roth_401k": show_roth_401k,
@@ -822,20 +902,26 @@ def unpack_params(inp: Dict[str, Any], sidebar_params: Dict[str, Any]) -> Dict[s
         "p2_trad_ira_start": float(inp["p2_trad_ira_start"]) if (show_trad_ira and not is_single) else 0.0,
         "p2_trad_ira_mo": float(inp["p2_trad_ira_mo"]) if (show_trad_ira and not is_single) else 0.0,
         "p1_roth_401k_start": float(inp["p1_roth_401k_start"]) if show_roth_401k else 0.0,
+        "p1_roth_401k_start_basis": float(inp["p1_roth_401k_start_basis"]) if show_roth_401k else 0.0,
         "p1_roth_401k_cont": (float(inp["p1_roth_401k_cont"]) / 100.0) if show_roth_401k else 0.0,
         "p1_roth_401k_match": (float(inp["p1_roth_401k_match"]) / 100.0) if show_roth_401k else 0.0,
         "p1_rollover_roth_at_retire": bool(inp["p1_rollover_roth_at_retire"]) if show_roth_401k else False,
         "p1_roth_ira_start": float(inp["p1_roth_ira_start"]) if show_roth_ira else 0.0,
+        "p1_roth_ira_start_basis": float(inp["p1_roth_ira_start_basis"]) if show_roth_ira else 0.0,
         "p1_roth_ira_mo": float(inp["p1_roth_ira_mo"]) if show_roth_ira else 0.0,
         "p2_roth_401k_start": float(inp["p2_roth_401k_start"]) if (show_roth_401k and not is_single) else 0.0,
+        "p2_roth_401k_start_basis": float(inp["p2_roth_401k_start_basis"]) if (show_roth_401k and not is_single) else 0.0,
         "p2_roth_401k_cont": (float(inp["p2_roth_401k_cont"]) / 100.0) if (show_roth_401k and not is_single) else 0.0,
         "p2_roth_401k_match": (float(inp["p2_roth_401k_match"]) / 100.0) if (show_roth_401k and not is_single) else 0.0,
         "p2_rollover_roth_at_retire": bool(inp["p2_rollover_roth_at_retire"]) if (show_roth_401k and not is_single) else False,
         "p2_roth_ira_start": float(inp["p2_roth_ira_start"]) if (show_roth_ira and not is_single) else 0.0,
+        "p2_roth_ira_start_basis": float(inp["p2_roth_ira_start_basis"]) if (show_roth_ira and not is_single) else 0.0,
         "p2_roth_ira_mo": float(inp["p2_roth_ira_mo"]) if (show_roth_ira and not is_single) else 0.0,
         "p1_brok_start": float(inp["p1_brok_start"]) if show_brokerage else 0.0,
+        "p1_brok_start_basis": float(inp["p1_brok_start_basis"]) if show_brokerage else 0.0,
         "p1_brok_mo": float(inp["p1_brok_mo"]) if show_brokerage else 0.0,
         "p2_brok_start": float(inp["p2_brok_start"]) if (show_brokerage and not is_single) else 0.0,
+        "p2_brok_start_basis": float(inp["p2_brok_start_basis"]) if (show_brokerage and not is_single) else 0.0,
         "p2_brok_mo": float(inp["p2_brok_mo"]) if (show_brokerage and not is_single) else 0.0,
     }
     return params

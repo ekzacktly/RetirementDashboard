@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import Tuple
+from typing import List, Tuple
 
 import scipy.optimize as opt
 
@@ -159,12 +159,16 @@ def calc_taxable_ss(ss_amount: float, magi: float, is_single_filer: bool) -> flo
     return float(min(taxable_raw, 0.85 * ss_amount))
 
 
+def get_irmaa_cliffs(inf_mult: float = 1.0, is_single_filer: bool = False) -> List[float]:
+    """Return Medicare IRMAA MAGI bracket ceilings for the household filing status."""
+    bases = [103000.0, 129000.0, 161000.0, 193000.0, 500000.0] if is_single_filer else [
+        206000.0, 258000.0, 322000.0, 386000.0, 750000.0
+    ]
+    return [b * inf_mult for b in bases]
+
+
 def calc_irmaa_surcharge(magi: float, inf_mult: float = 1.0, is_single_filer: bool = False) -> float:
-    t1 = (103000.0 if is_single_filer else 206000.0) * inf_mult
-    t2 = (129000.0 if is_single_filer else 258000.0) * inf_mult
-    t3 = (161000.0 if is_single_filer else 322000.0) * inf_mult
-    t4 = (193000.0 if is_single_filer else 386000.0) * inf_mult
-    t5 = (500000.0 if is_single_filer else 750000.0) * inf_mult
+    t1, t2, t3, t4, t5 = get_irmaa_cliffs(inf_mult, is_single_filer)
 
     mult = 1.0 if is_single_filer else 2.0
 
@@ -180,6 +184,80 @@ def calc_irmaa_surcharge(magi: float, inf_mult: float = 1.0, is_single_filer: bo
         return 4611.60 * mult * inf_mult
     else:
         return 5031.60 * mult * inf_mult
+
+
+def calc_aca_fpl(inf_mult: float = 1.0, is_single_filer: bool = False) -> float:
+    """Return the Federal Poverty Level (2024 HHS baseline) indexed by inflation."""
+    return (15060.0 if is_single_filer else 20440.0) * inf_mult
+
+
+def get_aca_cliffs(
+    inf_mult: float = 1.0,
+    is_single_filer: bool = False,
+    enforce_cliff: bool = True
+) -> List[float]:
+    """Return key ACA Federal Poverty Level MAGI thresholds for optimization targets."""
+    fpl = calc_aca_fpl(inf_mult, is_single_filer)
+    multipliers = [1.01, 1.33, 1.50, 2.00, 2.50, 3.00, 3.99] if enforce_cliff else [
+        1.01, 1.50, 2.00, 2.50, 3.00, 4.00
+    ]
+    return [fpl * m for m in multipliers]
+
+
+def calc_aca_subsidy_and_net(
+    magi: float,
+    bench_premium: float,
+    inf_mult: float = 1.0,
+    is_single_filer: bool = False,
+    enforce_cliff: bool = True
+) -> Tuple[float, float]:
+    """Calculate annual ACA Premium Tax Credit subsidy and net out-of-pocket premium.
+
+    Below 100% FPL, marketplace Premium Tax Credits are unavailable. When enforce_cliff
+    is True, applies the statutory IRC Sec. 36B table with a hard 400% FPL cutoff. When
+    False, applies the enhanced 0% to 8.5% MAGI cap schedule.
+    """
+    if bench_premium <= 0.0:
+        return 0.0, 0.0
+
+    fpl = calc_aca_fpl(inf_mult, is_single_filer)
+    if fpl <= 0.0 or magi < fpl:
+        return 0.0, float(bench_premium)
+
+    ratio = magi / fpl
+    if enforce_cliff:
+        if ratio > 4.0:
+            return 0.0, float(bench_premium)
+        if ratio < 1.33:
+            pct = 0.02
+        elif ratio < 1.50:
+            pct = 0.03 + ((ratio - 1.33) / 0.17) * 0.01
+        elif ratio < 2.00:
+            pct = 0.04 + ((ratio - 1.50) / 0.50) * 0.023
+        elif ratio < 2.50:
+            pct = 0.063 + ((ratio - 2.00) / 0.50) * 0.0175
+        elif ratio < 3.00:
+            pct = 0.0805 + ((ratio - 2.50) / 0.50) * 0.0145
+        else:
+            pct = 0.095
+    else:
+        if ratio <= 1.50:
+            pct = 0.0
+        elif ratio <= 2.00:
+            pct = ((ratio - 1.50) / 0.50) * 0.02
+        elif ratio <= 2.50:
+            pct = 0.02 + ((ratio - 2.00) / 0.50) * 0.02
+        elif ratio <= 3.00:
+            pct = 0.04 + ((ratio - 2.50) / 0.50) * 0.02
+        elif ratio <= 4.00:
+            pct = 0.06 + ((ratio - 3.00) / 1.00) * 0.025
+        else:
+            pct = 0.085
+
+    expected_contrib = magi * pct
+    subsidy = max(0.0, bench_premium - expected_contrib)
+    net_prem = max(0.0, bench_premium - subsidy)
+    return float(subsidy), float(net_prem)
 
 
 @lru_cache(maxsize=4096)
@@ -361,18 +439,18 @@ def withdraw_from_dual_brokerage_dynamic(
     gr1 = max(0.0, (b1 - basis1) / b1) if b1 > 0 else 0.0
     gr2 = max(0.0, (b2 - basis2) / b2) if b2 > 0 else 0.0
 
+    base_ord_tax = calc_fed_tax(
+        ordinary_gross + calc_taxable_ss(ss_amount, ordinary_gross, is_single_filer),
+        inf_mult,
+        is_single_filer
+    )
+
     def net_yield(gross_draw: float) -> float:
-        d1_test = min(gross_draw, total_bal) * ratio1
-        d2_test = min(gross_draw, total_bal) * ratio2
-        gains = (d1_test * gr1) + (d2_test * gr2)
+        clamped_gross = min(gross_draw, total_bal)
+        gains = clamped_gross * ((ratio1 * gr1) + (ratio2 * gr2))
 
         new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + gains, is_single_filer)
         new_ord_tax = calc_fed_tax(ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
-        base_ord_tax = calc_fed_tax(
-            ordinary_gross + calc_taxable_ss(ss_amount, ordinary_gross, is_single_filer),
-            inf_mult,
-            is_single_filer
-        )
 
         marginal_ord_tax = new_ord_tax - base_ord_tax
         fed_cg_tax = calc_fed_cg_tax(gains, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
@@ -383,14 +461,37 @@ def withdraw_from_dual_brokerage_dynamic(
     max_net = net_yield(total_bal)
 
     if net_needed <= max_net:
-        if net_yield(net_needed) >= net_needed:
+        f_lo = net_yield(net_needed) - net_needed
+        if f_lo >= 0.0:
             target_gross = net_needed
         else:
-            try:
-                res = opt.root_scalar(lambda g: net_yield(g) - net_needed, bracket=[net_needed, total_bal])
-                target_gross = float(res.root)
-            except ValueError:
-                target_gross = total_bal
+            lo, hi = net_needed, total_bal
+            f_hi = max_net - net_needed
+            target_gross = hi
+            last_side = 0
+            for _ in range(32):
+                if hi - lo < 1e-4 or abs(f_hi - f_lo) < 1e-9:
+                    target_gross = 0.5 * (lo + hi)
+                    break
+                mid = lo - f_lo * (hi - lo) / (f_hi - f_lo)
+                if mid <= lo + 1e-7 or mid >= hi - 1e-7:
+                    mid = 0.5 * (lo + hi)
+                f_mid = net_yield(mid) - net_needed
+                if abs(f_mid) < 1e-3:
+                    target_gross = mid
+                    break
+                if f_mid < 0.0:
+                    lo, f_lo = mid, f_mid
+                    if last_side == -1:
+                        f_hi *= 0.5
+                    last_side = -1
+                else:
+                    hi, f_hi = mid, f_mid
+                    if last_side == 1:
+                        f_lo *= 0.5
+                    last_side = 1
+            else:
+                target_gross = 0.5 * (lo + hi)
 
         d1_draw = target_gross * ratio1
         d2_draw = target_gross * ratio2
@@ -398,11 +499,6 @@ def withdraw_from_dual_brokerage_dynamic(
 
         new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + gains_realized, is_single_filer)
         new_ord_tax = calc_fed_tax(ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
-        base_ord_tax = calc_fed_tax(
-            ordinary_gross + calc_taxable_ss(ss_amount, ordinary_gross, is_single_filer),
-            inf_mult,
-            is_single_filer
-        )
         marginal_ord = new_ord_tax - base_ord_tax
 
         fed_tax = calc_fed_cg_tax(gains_realized, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
@@ -416,11 +512,6 @@ def withdraw_from_dual_brokerage_dynamic(
 
         new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + gains_realized, is_single_filer)
         new_ord_tax = calc_fed_tax(ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
-        base_ord_tax = calc_fed_tax(
-            ordinary_gross + calc_taxable_ss(ss_amount, ordinary_gross, is_single_filer),
-            inf_mult,
-            is_single_filer
-        )
         marginal_ord = new_ord_tax - base_ord_tax
 
         fed_tax = calc_fed_cg_tax(gains_realized, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)

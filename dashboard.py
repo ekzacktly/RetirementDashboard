@@ -12,14 +12,18 @@ from config import (  # noqa: F401
 )
 from simulation import build_results_dataframe, run_simulation
 from tax_engine import (  # noqa: F401
+    calc_aca_fpl,
+    calc_aca_subsidy_and_net,
     calc_fed_cg_tax,
     calc_fed_tax,
     calc_irmaa_surcharge,
     calc_ss_multiplier,
     calc_taxable_ss,
     estimate_pia,
+    get_aca_cliffs,
     get_glide_return_custom,
     get_gross_for_net_total,
+    get_irmaa_cliffs,
     get_marginal_rate,
     get_rmd_divisor,
     get_smile_spending,
@@ -73,6 +77,8 @@ if not getattr(sys, "testing", False):
                 "tot_tax_brokerage": 0.0,
                 "tot_state_tax_retired": 0.0,
                 "tot_irmaa_paid": 0.0,
+                "tot_aca_paid": 0.0,
+                "tot_aca_subsidy": 0.0,
                 "tot_ss_received": 0.0,
                 "depletion_age": "Never",
                 "retire_balances_dict": {},

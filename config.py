@@ -66,6 +66,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "use_cpi": False,
     "cpi_rate": 2.5,
     "use_irmaa": False,
+    "use_aca": False,
+    "aca_annual_premium": 16000.0,
+    "aca_enforce_cliff": True,
     "show_trad_401k": True,
     "show_trad_ira": True,
     "show_roth_401k": True,
@@ -81,11 +84,14 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "p1_trad_ira_start": 0,
     "p1_trad_ira_mo": 0,
     "p1_roth_401k_start": 0,
+    "p1_roth_401k_start_basis": 0,
     "p1_roth_401k_cont": 0.0,
     "p1_roth_401k_match": 0.0,
     "p1_roth_ira_start": 5000,
+    "p1_roth_ira_start_basis": 5000,
     "p1_roth_ira_mo": 100,
     "p1_brok_start": 2000,
+    "p1_brok_start_basis": 2000,
     "p1_brok_mo": 0,
     "p2_salary": 65000,
     "p2_bonus": 0,
@@ -97,11 +103,14 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "p2_trad_ira_start": 0,
     "p2_trad_ira_mo": 0,
     "p2_roth_401k_start": 0,
+    "p2_roth_401k_start_basis": 0,
     "p2_roth_401k_cont": 0.0,
     "p2_roth_401k_match": 0.0,
     "p2_roth_ira_start": 5000,
+    "p2_roth_ira_start_basis": 5000,
     "p2_roth_ira_mo": 100,
     "p2_brok_start": 2000,
+    "p2_brok_start_basis": 2000,
     "p2_brok_mo": 0
 }
 
@@ -114,6 +123,16 @@ def normalize_profile_config(custom_config: Dict[str, Any]) -> Dict[str, Any]:
     normalized = dict(custom_config)
     if "target_net_income" in normalized and "target_gross_income" not in normalized:
         normalized["target_gross_income"] = normalized["target_net_income"]
+    for start_key, basis_key in [
+        ("p1_brok_start", "p1_brok_start_basis"),
+        ("p2_brok_start", "p2_brok_start_basis"),
+        ("p1_roth_ira_start", "p1_roth_ira_start_basis"),
+        ("p2_roth_ira_start", "p2_roth_ira_start_basis"),
+        ("p1_roth_401k_start", "p1_roth_401k_start_basis"),
+        ("p2_roth_401k_start", "p2_roth_401k_start_basis"),
+    ]:
+        if start_key in normalized and basis_key not in normalized:
+            normalized[basis_key] = normalized[start_key]
     return normalized
 
 
@@ -190,12 +209,15 @@ def build_export_settings(params: Dict[str, Any]) -> Dict[str, Any]:
         "p1_trad_ira_start": params["p1_trad_ira_start"],
         "p1_trad_ira_mo": params["p1_trad_ira_mo"],
         "p1_roth_401k_start": params["p1_roth_401k_start"],
+        "p1_roth_401k_start_basis": params["p1_roth_401k_start_basis"],
         "p1_roth_401k_cont": round(params["p1_roth_401k_cont"] * 100, 2),
         "p1_roth_401k_match": round(params["p1_roth_401k_match"] * 100, 2),
         "p1_rollover_roth_at_retire": params["p1_rollover_roth_at_retire"],
         "p1_roth_ira_start": params["p1_roth_ira_start"],
+        "p1_roth_ira_start_basis": params["p1_roth_ira_start_basis"],
         "p1_roth_ira_mo": params["p1_roth_ira_mo"],
         "p1_brok_start": params["p1_brok_start"],
+        "p1_brok_start_basis": params["p1_brok_start_basis"],
         "p1_brok_mo": params["p1_brok_mo"],
         "p2_salary": params["p2_salary"] if not is_single else 0.0,
         "p2_bonus": params["p2_bonus"] if not is_single else 0.0,
@@ -209,12 +231,15 @@ def build_export_settings(params: Dict[str, Any]) -> Dict[str, Any]:
         "p2_trad_ira_start": params["p2_trad_ira_start"] if not is_single else 0.0,
         "p2_trad_ira_mo": params["p2_trad_ira_mo"] if not is_single else 0.0,
         "p2_roth_401k_start": params["p2_roth_401k_start"] if not is_single else 0.0,
+        "p2_roth_401k_start_basis": params["p2_roth_401k_start_basis"] if not is_single else 0.0,
         "p2_roth_401k_cont": round(params["p2_roth_401k_cont"] * 100, 2) if not is_single else 0.0,
         "p2_roth_401k_match": round(params["p2_roth_401k_match"] * 100, 2) if not is_single else 0.0,
         "p2_rollover_roth_at_retire": params["p2_rollover_roth_at_retire"] if not is_single else False,
         "p2_roth_ira_start": params["p2_roth_ira_start"] if not is_single else 0.0,
+        "p2_roth_ira_start_basis": params["p2_roth_ira_start_basis"] if not is_single else 0.0,
         "p2_roth_ira_mo": params["p2_roth_ira_mo"] if not is_single else 0.0,
         "p2_brok_start": params["p2_brok_start"] if not is_single else 0.0,
+        "p2_brok_start_basis": params["p2_brok_start_basis"] if not is_single else 0.0,
         "p2_brok_mo": params["p2_brok_mo"] if not is_single else 0.0,
         "target_gross_income": params["target_gross_income"],
         "penalty_age": params["penalty_age"],
@@ -222,7 +247,10 @@ def build_export_settings(params: Dict[str, Any]) -> Dict[str, Any]:
         "use_smile_model": params["use_smile_model"],
         "use_cpi": use_cpi,
         "cpi_rate": round(params["cpi_rate"] * 100, 2) if use_cpi else 2.5,
-        "use_irmaa": params["use_irmaa"]
+        "use_irmaa": params["use_irmaa"],
+        "use_aca": params["use_aca"],
+        "aca_annual_premium": params["aca_annual_premium"],
+        "aca_enforce_cliff": params["aca_enforce_cliff"]
     }
 
 
