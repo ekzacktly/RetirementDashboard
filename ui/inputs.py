@@ -178,12 +178,32 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                     st.caption("Toggle which accounts your household contributes to.")
                     acc_c1, acc_c2 = st.columns(2)
                     with acc_c1:
-                        inp["show_trad_401k"] = st.checkbox("Traditional 401(k)", value=inp["show_trad_401k"])
-                        inp["show_trad_ira"] = st.checkbox("Traditional IRA", value=inp["show_trad_ira"])
-                        inp["show_brokerage"] = st.checkbox("Taxable Brokerage", value=inp["show_brokerage"])
+                        inp["show_trad_401k"] = st.checkbox(
+                            "Traditional 401(k)",
+                            value=inp["show_trad_401k"],
+                            help="Include employer-sponsored Traditional 401(k) accounts in the simulation and unlock Pre-Tax input fields."
+                        )
+                        inp["show_trad_ira"] = st.checkbox(
+                            "Traditional IRA",
+                            value=inp["show_trad_ira"],
+                            help="Include Traditional IRA accounts in the simulation and unlock Pre-Tax IRA input fields."
+                        )
+                        inp["show_brokerage"] = st.checkbox(
+                            "Taxable Brokerage",
+                            value=inp["show_brokerage"],
+                            help="Include taxable brokerage accounts in the simulation and unlock Brokerage input fields."
+                        )
                     with acc_c2:
-                        inp["show_roth_401k"] = st.checkbox("Roth 401(k)", value=inp["show_roth_401k"])
-                        inp["show_roth_ira"] = st.checkbox("Roth IRA", value=inp["show_roth_ira"])
+                        inp["show_roth_401k"] = st.checkbox(
+                            "Roth 401(k)",
+                            value=inp["show_roth_401k"],
+                            help="Include employer-sponsored Roth 401(k) accounts in the simulation and unlock Post-Tax 401(k) input fields."
+                        )
+                        inp["show_roth_ira"] = st.checkbox(
+                            "Roth IRA",
+                            value=inp["show_roth_ira"],
+                            help="Include Roth IRA accounts in the simulation and unlock Post-Tax IRA input fields."
+                        )
 
             elif active_tab == "salaries":
                 with hdr_col:
@@ -192,36 +212,93 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
 
                 with col2a:
                     st.markdown("**Person 1**")
-                    inp["p1_salary"] = st.number_input("Person 1 Salary ($)", value=float(inp["p1_salary"]), step=5000.0)
-                    inp["p1_bonus"] = st.number_input("Person 1 Annual Bonus ($)", value=float(inp["p1_bonus"]), step=1000.0)
-                    inp["p1_annual_raise"] = st.number_input("P1 Annual Raise (%)", value=float(inp["p1_annual_raise"]), step=0.1)
+                    inp["p1_salary"] = st.number_input(
+                        "Person 1 Salary ($)",
+                        value=float(inp["p1_salary"]),
+                        step=5000.0,
+                        help="Person 1's starting annual base salary used for percentage-based 401(k) contributions, matches, and working-year taxes."
+                    )
+                    inp["p1_bonus"] = st.number_input(
+                        "Person 1 Annual Bonus ($)",
+                        value=float(inp["p1_bonus"]),
+                        step=1000.0,
+                        help="Person 1's annual cash bonus included in working-year taxable income (excluded from percentage-based 401(k) calculations)."
+                    )
+                    inp["p1_annual_raise"] = st.number_input(
+                        "P1 Annual Raise (%)",
+                        value=float(inp["p1_annual_raise"]),
+                        step=0.1,
+                        help="Expected annual percentage growth applied to Person 1's base salary each working year until retirement."
+                    )
 
                 with col2b:
                     st.markdown("**Person 2**")
-                    inp["p2_salary"] = st.number_input("Person 2 Salary ($)", value=float(inp["p2_salary"]), step=5000.0, disabled=is_single)
-                    inp["p2_bonus"] = st.number_input("Person 2 Annual Bonus ($)", value=float(inp["p2_bonus"]), step=1000.0, disabled=is_single)
-                    inp["p2_annual_raise"] = st.number_input("P2 Annual Raise (%)", value=float(inp["p2_annual_raise"]), step=0.1, disabled=is_single)
+                    inp["p2_salary"] = st.number_input(
+                        "Person 2 Salary ($)",
+                        value=float(inp["p2_salary"]),
+                        step=5000.0,
+                        disabled=is_single,
+                        help="Person 2's starting annual base salary used for percentage-based 401(k) contributions, matches, and working-year taxes."
+                    )
+                    inp["p2_bonus"] = st.number_input(
+                        "Person 2 Annual Bonus ($)",
+                        value=float(inp["p2_bonus"]),
+                        step=1000.0,
+                        disabled=is_single,
+                        help="Person 2's annual cash bonus included in working-year taxable income (excluded from percentage-based 401(k) calculations)."
+                    )
+                    inp["p2_annual_raise"] = st.number_input(
+                        "P2 Annual Raise (%)",
+                        value=float(inp["p2_annual_raise"]),
+                        step=0.1,
+                        disabled=is_single,
+                        help="Expected annual percentage growth applied to Person 2's base salary each working year until retirement."
+                    )
 
             elif active_tab == "macro":
                 with hdr_col:
                     st.subheader("Macro Assumptions, Social Security & Returns")
                 mac1, mac2, mac3, mac4 = st.columns(4)
                 with mac1:
-                    inp["current_age"] = int(st.number_input("Current Age", value=int(inp["current_age"]), step=1))
+                    inp["current_age"] = int(st.number_input(
+                        "Current Age",
+                        value=int(inp["current_age"]),
+                        step=1,
+                        help="Starting age for the simulation; accumulation begins in this year."
+                    ))
                 with mac2:
-                    inp["retire_age"] = int(st.number_input("Retirement Age", value=int(inp["retire_age"]), step=1))
+                    inp["retire_age"] = int(st.number_input(
+                        "Retirement Age",
+                        value=int(inp["retire_age"]),
+                        step=1,
+                        help="Age when salary contributions stop, Roth 401(k) rollovers trigger (if enabled), and retirement withdrawals begin."
+                    ))
                 with mac3:
-                    inp["target_lifespan"] = int(st.number_input("Target Lifespan", value=int(inp["target_lifespan"]), step=1))
+                    inp["target_lifespan"] = int(st.number_input(
+                        "Target Lifespan",
+                        value=int(inp["target_lifespan"]),
+                        step=1,
+                        help="Final age modeled in the simulation and the horizon used to levelize pre-tax drawdowns and test solvency."
+                    ))
                 with mac4:
                     inp["target_gross_income"] = int(
-                        st.number_input("Target Gross Ret. Spend ($)", value=int(inp["target_gross_income"]), step=5000)
+                        st.number_input(
+                            "Target Gross Ret. Spend ($)",
+                            value=int(inp["target_gross_income"]),
+                            step=5000,
+                            help="Baseline annual pre-tax retirement income target; Year 0 federal and state taxes are deducted to set your baseline net spending need."
+                        )
                     )
 
                 macro_left, macro_right = st.columns(2)
 
                 with macro_left:
                     st.markdown("#### Social Security Benefits")
-                    inp["use_ss"] = st.checkbox("Enable Social Security Modeling", value=inp["use_ss"])
+                    inp["use_ss"] = st.checkbox(
+                        "Enable Social Security Modeling",
+                        value=inp["use_ss"],
+                        help="Include estimated Social Security retirement benefits in cash flow and provisional-income tax calculations."
+                    )
 
                     if inp["use_ss"]:
                         ss_opts = [
@@ -232,7 +309,8 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         inp["ss_payout_scenario"] = st.selectbox(
                             "Benefit Payout Projection",
                             ss_opts,
-                            index=ss_opts.index(inp["ss_payout_scenario"]) if inp["ss_payout_scenario"] in ss_opts else 0
+                            index=ss_opts.index(inp["ss_payout_scenario"]) if inp["ss_payout_scenario"] in ss_opts else 0,
+                            help="Scales scheduled Social Security benefits to stress-test projected trust-fund depletion cuts (100%, 78%, or 74%)."
                         )
                         ss_mult_preview = 1.0 if "100%" in inp["ss_payout_scenario"] else (
                             0.78 if "78%" in inp["ss_payout_scenario"] else 0.74
@@ -241,16 +319,38 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         ss_c1, ss_c2 = st.columns(2)
                         with ss_c1:
                             inp["p1_fra_benefit"] = int(
-                                st.number_input("P1 FRA Base ($/mo)", value=int(inp["p1_fra_benefit"]), step=100)
+                                st.number_input(
+                                    "P1 FRA Base ($/mo)",
+                                    value=int(inp["p1_fra_benefit"]),
+                                    step=100,
+                                    help="Person 1's estimated monthly Social Security benefit at Full Retirement Age (age 67) in today's dollars."
+                                )
                             )
-                            inp["p1_ss_age"] = st.slider("P1 Claiming Age", 62, 70, int(inp["p1_ss_age"]))
+                            inp["p1_ss_age"] = st.slider(
+                                "P1 Claiming Age",
+                                62,
+                                70,
+                                int(inp["p1_ss_age"]),
+                                help="Age when Person 1 starts claiming Social Security (62 reduces benefits, 67 pays 100% of FRA, and 70 maximizes delayed credits)."
+                            )
                             p1_final_mo = inp["p1_fra_benefit"] * calc_ss_multiplier(inp["p1_ss_age"]) * ss_mult_preview
                         with ss_c2:
                             if not is_single:
                                 inp["p2_fra_benefit"] = int(
-                                    st.number_input("P2 FRA Base ($/mo)", value=int(inp["p2_fra_benefit"]), step=100)
+                                    st.number_input(
+                                        "P2 FRA Base ($/mo)",
+                                        value=int(inp["p2_fra_benefit"]),
+                                        step=100,
+                                        help="Person 2's estimated monthly Social Security benefit at Full Retirement Age (age 67) in today's dollars."
+                                    )
                                 )
-                                inp["p2_ss_age"] = st.slider("P2 Claiming Age", 62, 70, int(inp["p2_ss_age"]))
+                                inp["p2_ss_age"] = st.slider(
+                                    "P2 Claiming Age",
+                                    62,
+                                    70,
+                                    int(inp["p2_ss_age"]),
+                                    help="Age when Person 2 starts claiming Social Security (62 reduces benefits, 67 pays 100% of FRA, and 70 maximizes delayed credits)."
+                                )
                                 p2_final_mo = inp["p2_fra_benefit"] * calc_ss_multiplier(inp["p2_ss_age"]) * ss_mult_preview
                             else:
                                 p2_final_mo = 0.0
@@ -263,7 +363,8 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                         "Return Assumption Strategy",
                         ["Unified Portfolio", "Asset Location (By Tax Bucket)"],
                         index=0 if inp["asset_strategy"] == "Unified Portfolio" else 1,
-                        horizontal=True
+                        horizontal=True,
+                        help="Choose between one uniform return/glide path across all accounts or separate assumptions for Pre-Tax, Roth, and Taxable buckets."
                     )
 
                     preset_opts = [
@@ -274,7 +375,8 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                     new_preset = st.selectbox(
                         "Quick Load Presets",
                         preset_opts,
-                        index=preset_opts.index(inp["preset_choice"]) if inp["preset_choice"] in preset_opts else 0
+                        index=preset_opts.index(inp["preset_choice"]) if inp["preset_choice"] in preset_opts else 0,
+                        help="Applies a pre-configured set of pre/post-retirement returns and glide profiles across your portfolio."
                     )
                     if new_preset != inp["preset_choice"]:
                         inp["preset_choice"] = new_preset
@@ -304,43 +406,87 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                     if inp["asset_strategy"] == "Unified Portfolio":
                         u_c1, u_c2, u_c3 = st.columns(3)
                         with u_c1:
-                            inp["pre_ret_return"] = st.number_input("Pre-Ret Return (%)", value=float(inp["pre_ret_return"]), step=0.1)
+                            inp["pre_ret_return"] = st.number_input(
+                                "Pre-Ret Return (%)",
+                                value=float(inp["pre_ret_return"]),
+                                step=0.1,
+                                help="Annual real return assumed during accumulation before the glide path shifts toward post-retirement returns."
+                            )
                         with u_c2:
-                            inp["post_ret_return"] = st.number_input("Post-Ret Return (%)", value=float(inp["post_ret_return"]), step=0.1)
+                            inp["post_ret_return"] = st.number_input(
+                                "Post-Ret Return (%)",
+                                value=float(inp["post_ret_return"]),
+                                step=0.1,
+                                help="Target annual real return once the glide path finishes shifting into your retirement allocation."
+                            )
                         with u_c3:
                             inp["unified_glide_profile"] = st.selectbox(
                                 "Glide Profile",
                                 GLIDE_OPTIONS,
-                                index=GLIDE_OPTIONS.index(inp["unified_glide_profile"])
+                                index=GLIDE_OPTIONS.index(inp["unified_glide_profile"]),
+                                help="Controls how returns transition from Pre-Ret to Post-Ret around retirement (Safe: -25 to +7 yrs; Moderate: -15 to +10 yrs; Delayed: 0 to +20 yrs; No Glide: abrupt shift)."
                             )
                     else:
                         al1, al2, al3 = st.columns(3)
                         with al1:
                             st.markdown("**Pre-Tax (Trad)**")
-                            inp["pre_ret_trad"] = st.number_input("Pre-Ret (%) ", value=float(inp["pre_ret_trad"]), step=0.1)
-                            inp["post_ret_trad"] = st.number_input("Post-Ret (%) ", value=float(inp["post_ret_trad"]), step=0.1)
+                            inp["pre_ret_trad"] = st.number_input(
+                                "Pre-Ret (%) ",
+                                value=float(inp["pre_ret_trad"]),
+                                step=0.1,
+                                help="Annual real return assumed for Pre-Tax (Traditional 401k/IRA) assets prior to the glide transition."
+                            )
+                            inp["post_ret_trad"] = st.number_input(
+                                "Post-Ret (%) ",
+                                value=float(inp["post_ret_trad"]),
+                                step=0.1,
+                                help="Target annual real return for Pre-Tax (Traditional 401k/IRA) assets after the glide transition completes."
+                            )
                             inp["trad_glide_profile"] = st.selectbox(
                                 "Trad Glide",
                                 GLIDE_OPTIONS,
-                                index=GLIDE_OPTIONS.index(inp["trad_glide_profile"])
+                                index=GLIDE_OPTIONS.index(inp["trad_glide_profile"]),
+                                help="Glide schedule transitioning Pre-Tax returns from Pre-Ret to Post-Ret around retirement age."
                             )
                         with al2:
                             st.markdown("**Post-Tax (Roth)**")
-                            inp["pre_ret_roth"] = st.number_input("Pre-Ret (%)  ", value=float(inp["pre_ret_roth"]), step=0.1)
-                            inp["post_ret_roth"] = st.number_input("Post-Ret (%)  ", value=float(inp["post_ret_roth"]), step=0.1)
+                            inp["pre_ret_roth"] = st.number_input(
+                                "Pre-Ret (%)  ",
+                                value=float(inp["pre_ret_roth"]),
+                                step=0.1,
+                                help="Annual real return assumed for Post-Tax (Roth 401k/IRA) assets prior to the glide transition."
+                            )
+                            inp["post_ret_roth"] = st.number_input(
+                                "Post-Ret (%)  ",
+                                value=float(inp["post_ret_roth"]),
+                                step=0.1,
+                                help="Target annual real return for Post-Tax (Roth 401k/IRA) assets after the glide transition completes."
+                            )
                             inp["roth_glide_profile"] = st.selectbox(
                                 "Roth Glide",
                                 GLIDE_OPTIONS,
-                                index=GLIDE_OPTIONS.index(inp["roth_glide_profile"])
+                                index=GLIDE_OPTIONS.index(inp["roth_glide_profile"]),
+                                help="Glide schedule transitioning Roth returns from Pre-Ret to Post-Ret around retirement age."
                             )
                         with al3:
                             st.markdown("**Taxable (Brok)**")
-                            inp["pre_ret_brok"] = st.number_input("Pre-Ret (%)   ", value=float(inp["pre_ret_brok"]), step=0.1)
-                            inp["post_ret_brok"] = st.number_input("Post-Ret (%)   ", value=float(inp["post_ret_brok"]), step=0.1)
+                            inp["pre_ret_brok"] = st.number_input(
+                                "Pre-Ret (%)   ",
+                                value=float(inp["pre_ret_brok"]),
+                                step=0.1,
+                                help="Annual real return assumed for Taxable Brokerage assets prior to the glide transition."
+                            )
+                            inp["post_ret_brok"] = st.number_input(
+                                "Post-Ret (%)   ",
+                                value=float(inp["post_ret_brok"]),
+                                step=0.1,
+                                help="Target annual real return for Taxable Brokerage assets after the glide transition completes."
+                            )
                             inp["brok_glide_profile"] = st.selectbox(
                                 "Brok Glide",
                                 GLIDE_OPTIONS,
-                                index=GLIDE_OPTIONS.index(inp["brok_glide_profile"])
+                                index=GLIDE_OPTIONS.index(inp["brok_glide_profile"]),
+                                help="Glide schedule transitioning Taxable Brokerage returns from Pre-Ret to Post-Ret around retirement age."
                             )
 
             elif active_tab == "pretax":
@@ -350,24 +496,90 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                 with col3a:
                     st.markdown("**Person 1**")
                     if inp["show_trad_401k"]:
-                        inp["p1_trad_401k_start"] = st.number_input("P1 Trad 401(k) Start Bal", value=float(inp["p1_trad_401k_start"]), step=10000.0)
-                        inp["p1_trad_401k_cont"] = st.number_input("P1 Trad 401(k) Contrib (%)", value=float(inp["p1_trad_401k_cont"]), step=1.0)
-                        inp["p1_trad_401k_match"] = st.number_input("P1 Trad 401(k) Match (%)", value=float(inp["p1_trad_401k_match"]), step=1.0)
-                        inp["p1_trad_401k_flat"] = st.number_input("P1 401(k) Flat Bonus/Yr ($)", value=float(inp["p1_trad_401k_flat"]), step=1000.0)
+                        inp["p1_trad_401k_start"] = st.number_input(
+                            "P1 Trad 401(k) Start Bal",
+                            value=float(inp["p1_trad_401k_start"]),
+                            step=10000.0,
+                            help="Person 1's current Traditional 401(k) balance at the start of the simulation."
+                        )
+                        inp["p1_trad_401k_cont"] = st.number_input(
+                            "P1 Trad 401(k) Contrib (%)",
+                            value=float(inp["p1_trad_401k_cont"]),
+                            step=1.0,
+                            help="Percentage of Person 1's base salary contributed pre-tax to a Traditional 401(k) each working year."
+                        )
+                        inp["p1_trad_401k_match"] = st.number_input(
+                            "P1 Trad 401(k) Match (%)",
+                            value=float(inp["p1_trad_401k_match"]),
+                            step=1.0,
+                            help="Employer matching contribution to Person 1's Traditional 401(k) as a percentage of base salary."
+                        )
+                        inp["p1_trad_401k_flat"] = st.number_input(
+                            "P1 401(k) Flat Bonus/Yr ($)",
+                            value=float(inp["p1_trad_401k_flat"]),
+                            step=1000.0,
+                            help="Fixed annual employer contribution (e.g., profit-sharing or safe-harbor) added to Person 1's Traditional 401(k) each working year."
+                        )
                     if inp["show_trad_ira"]:
-                        inp["p1_trad_ira_start"] = st.number_input("P1 Trad IRA Start Bal", value=float(inp["p1_trad_ira_start"]), step=5000.0)
-                        inp["p1_trad_ira_mo"] = st.number_input("P1 Trad IRA Monthly ($)", value=float(inp["p1_trad_ira_mo"]), step=100.0)
+                        inp["p1_trad_ira_start"] = st.number_input(
+                            "P1 Trad IRA Start Bal",
+                            value=float(inp["p1_trad_ira_start"]),
+                            step=5000.0,
+                            help="Person 1's current Traditional IRA balance at the start of the simulation."
+                        )
+                        inp["p1_trad_ira_mo"] = st.number_input(
+                            "P1 Trad IRA Monthly ($)",
+                            value=float(inp["p1_trad_ira_mo"]),
+                            step=100.0,
+                            help="Person 1's monthly pre-tax contribution to a Traditional IRA during working years."
+                        )
 
                 with col3b:
                     st.markdown("**Person 2**")
                     if inp["show_trad_401k"]:
-                        inp["p2_trad_401k_start"] = st.number_input("P2 Trad 401(k) Start Bal", value=float(inp["p2_trad_401k_start"]), step=10000.0, disabled=is_single)
-                        inp["p2_trad_401k_cont"] = st.number_input("P2 Trad 401(k) Contrib (%)", value=float(inp["p2_trad_401k_cont"]), step=1.0, disabled=is_single)
-                        inp["p2_trad_401k_match"] = st.number_input("P2 Trad 401(k) Match (%)", value=float(inp["p2_trad_401k_match"]), step=1.0, disabled=is_single)
-                        inp["p2_trad_401k_flat"] = st.number_input("P2 401(k) Flat Bonus/Yr ($)", value=float(inp["p2_trad_401k_flat"]), step=1000.0, disabled=is_single)
+                        inp["p2_trad_401k_start"] = st.number_input(
+                            "P2 Trad 401(k) Start Bal",
+                            value=float(inp["p2_trad_401k_start"]),
+                            step=10000.0,
+                            disabled=is_single,
+                            help="Person 2's current Traditional 401(k) balance at the start of the simulation."
+                        )
+                        inp["p2_trad_401k_cont"] = st.number_input(
+                            "P2 Trad 401(k) Contrib (%)",
+                            value=float(inp["p2_trad_401k_cont"]),
+                            step=1.0,
+                            disabled=is_single,
+                            help="Percentage of Person 2's base salary contributed pre-tax to a Traditional 401(k) each working year."
+                        )
+                        inp["p2_trad_401k_match"] = st.number_input(
+                            "P2 Trad 401(k) Match (%)",
+                            value=float(inp["p2_trad_401k_match"]),
+                            step=1.0,
+                            disabled=is_single,
+                            help="Employer matching contribution to Person 2's Traditional 401(k) as a percentage of base salary."
+                        )
+                        inp["p2_trad_401k_flat"] = st.number_input(
+                            "P2 401(k) Flat Bonus/Yr ($)",
+                            value=float(inp["p2_trad_401k_flat"]),
+                            step=1000.0,
+                            disabled=is_single,
+                            help="Fixed annual employer contribution (e.g., profit-sharing or safe-harbor) added to Person 2's Traditional 401(k) each working year."
+                        )
                     if inp["show_trad_ira"]:
-                        inp["p2_trad_ira_start"] = st.number_input("P2 Trad IRA Start Bal", value=float(inp["p2_trad_ira_start"]), step=5000.0, disabled=is_single)
-                        inp["p2_trad_ira_mo"] = st.number_input("P2 Trad IRA Monthly ($)", value=float(inp["p2_trad_ira_mo"]), step=100.0, disabled=is_single)
+                        inp["p2_trad_ira_start"] = st.number_input(
+                            "P2 Trad IRA Start Bal",
+                            value=float(inp["p2_trad_ira_start"]),
+                            step=5000.0,
+                            disabled=is_single,
+                            help="Person 2's current Traditional IRA balance at the start of the simulation."
+                        )
+                        inp["p2_trad_ira_mo"] = st.number_input(
+                            "P2 Trad IRA Monthly ($)",
+                            value=float(inp["p2_trad_ira_mo"]),
+                            step=100.0,
+                            disabled=is_single,
+                            help="Person 2's monthly pre-tax contribution to a Traditional IRA during working years."
+                        )
 
             elif active_tab == "posttax":
                 with hdr_col:
@@ -376,31 +588,88 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                 with col4a:
                     st.markdown("**Person 1**")
                     if inp["show_roth_401k"]:
-                        inp["p1_roth_401k_start"] = st.number_input("P1 Roth 401(k) Start Bal", value=float(inp["p1_roth_401k_start"]), step=5000.0)
-                        inp["p1_roth_401k_cont"] = st.number_input("P1 Roth 401(k) Contrib (%)", value=float(inp["p1_roth_401k_cont"]), step=1.0)
-                        inp["p1_roth_401k_match"] = st.number_input("P1 Roth 401(k) Match (%)", value=float(inp["p1_roth_401k_match"]), step=1.0)
+                        inp["p1_roth_401k_start"] = st.number_input(
+                            "P1 Roth 401(k) Start Bal",
+                            value=float(inp["p1_roth_401k_start"]),
+                            step=5000.0,
+                            help="Person 1's current Roth 401(k) balance at the start of the simulation."
+                        )
+                        inp["p1_roth_401k_cont"] = st.number_input(
+                            "P1 Roth 401(k) Contrib (%)",
+                            value=float(inp["p1_roth_401k_cont"]),
+                            step=1.0,
+                            help="Percentage of Person 1's base salary contributed after-tax to a Roth 401(k) each working year."
+                        )
+                        inp["p1_roth_401k_match"] = st.number_input(
+                            "P1 Roth 401(k) Match (%)",
+                            value=float(inp["p1_roth_401k_match"]),
+                            step=1.0,
+                            help="Employer matching contribution to Person 1's Roth 401(k) as a percentage of base salary (included in taxable wages in monthly tax estimates)."
+                        )
                         inp["p1_rollover_roth_at_retire"] = st.checkbox(
                             "Roll P1 Roth 401(k) into Roth IRA at Retirement",
-                            value=bool(inp["p1_rollover_roth_at_retire"])
+                            value=bool(inp["p1_rollover_roth_at_retire"]),
+                            help="Automatically transfers Person 1's Roth 401(k) balance into their Roth IRA at retirement age."
                         )
                     if inp["show_roth_ira"]:
-                        inp["p1_roth_ira_start"] = st.number_input("P1 Roth IRA Start Bal", value=float(inp["p1_roth_ira_start"]), step=5000.0)
-                        inp["p1_roth_ira_mo"] = st.number_input("P1 Roth IRA Monthly ($)", value=float(inp["p1_roth_ira_mo"]), step=100.0)
+                        inp["p1_roth_ira_start"] = st.number_input(
+                            "P1 Roth IRA Start Bal",
+                            value=float(inp["p1_roth_ira_start"]),
+                            step=5000.0,
+                            help="Person 1's current Roth IRA balance at the start of the simulation."
+                        )
+                        inp["p1_roth_ira_mo"] = st.number_input(
+                            "P1 Roth IRA Monthly ($)",
+                            value=float(inp["p1_roth_ira_mo"]),
+                            step=100.0,
+                            help="Person 1's monthly after-tax contribution to a Roth IRA during working years."
+                        )
 
                 with col4b:
                     st.markdown("**Person 2**")
                     if inp["show_roth_401k"]:
-                        inp["p2_roth_401k_start"] = st.number_input("P2 Roth 401(k) Start Bal", value=float(inp["p2_roth_401k_start"]), step=5000.0, disabled=is_single)
-                        inp["p2_roth_401k_cont"] = st.number_input("P2 Roth 401(k) Contrib (%)", value=float(inp["p2_roth_401k_cont"]), step=1.0, disabled=is_single)
-                        inp["p2_roth_401k_match"] = st.number_input("P2 Roth 401(k) Match (%)", value=float(inp["p2_roth_401k_match"]), step=1.0, disabled=is_single)
+                        inp["p2_roth_401k_start"] = st.number_input(
+                            "P2 Roth 401(k) Start Bal",
+                            value=float(inp["p2_roth_401k_start"]),
+                            step=5000.0,
+                            disabled=is_single,
+                            help="Person 2's current Roth 401(k) balance at the start of the simulation."
+                        )
+                        inp["p2_roth_401k_cont"] = st.number_input(
+                            "P2 Roth 401(k) Contrib (%)",
+                            value=float(inp["p2_roth_401k_cont"]),
+                            step=1.0,
+                            disabled=is_single,
+                            help="Percentage of Person 2's base salary contributed after-tax to a Roth 401(k) each working year."
+                        )
+                        inp["p2_roth_401k_match"] = st.number_input(
+                            "P2 Roth 401(k) Match (%)",
+                            value=float(inp["p2_roth_401k_match"]),
+                            step=1.0,
+                            disabled=is_single,
+                            help="Employer matching contribution to Person 2's Roth 401(k) as a percentage of base salary (included in taxable wages in monthly tax estimates)."
+                        )
                         inp["p2_rollover_roth_at_retire"] = st.checkbox(
                             "Roll P2 Roth 401(k) into Roth IRA at Retirement",
                             value=bool(inp["p2_rollover_roth_at_retire"]),
-                            disabled=is_single
+                            disabled=is_single,
+                            help="Automatically transfers Person 2's Roth 401(k) balance into their Roth IRA at retirement age."
                         )
                     if inp["show_roth_ira"]:
-                        inp["p2_roth_ira_start"] = st.number_input("P2 Roth IRA Start Bal", value=float(inp["p2_roth_ira_start"]), step=5000.0, disabled=is_single)
-                        inp["p2_roth_ira_mo"] = st.number_input("P2 Roth IRA Monthly ($)", value=float(inp["p2_roth_ira_mo"]), step=100.0, disabled=is_single)
+                        inp["p2_roth_ira_start"] = st.number_input(
+                            "P2 Roth IRA Start Bal",
+                            value=float(inp["p2_roth_ira_start"]),
+                            step=5000.0,
+                            disabled=is_single,
+                            help="Person 2's current Roth IRA balance at the start of the simulation."
+                        )
+                        inp["p2_roth_ira_mo"] = st.number_input(
+                            "P2 Roth IRA Monthly ($)",
+                            value=float(inp["p2_roth_ira_mo"]),
+                            step=100.0,
+                            disabled=is_single,
+                            help="Person 2's monthly after-tax contribution to a Roth IRA during working years."
+                        )
 
             elif active_tab == "brokerage":
                 with hdr_col:
@@ -408,12 +677,34 @@ def render_input_tabs(inp: Dict[str, Any]) -> None:
                 col5a, col5b = st.columns(2)
                 with col5a:
                     st.markdown("**Person 1**")
-                    inp["p1_brok_start"] = st.number_input("P1 Brokerage Start Bal", value=float(inp["p1_brok_start"]), step=5000.0)
-                    inp["p1_brok_mo"] = st.number_input("P1 Brokerage Monthly ($)", value=float(inp["p1_brok_mo"]), step=100.0)
+                    inp["p1_brok_start"] = st.number_input(
+                        "P1 Brokerage Start Bal",
+                        value=float(inp["p1_brok_start"]),
+                        step=5000.0,
+                        help="Person 1's current taxable brokerage balance (also used as initial cost basis)."
+                    )
+                    inp["p1_brok_mo"] = st.number_input(
+                        "P1 Brokerage Monthly ($)",
+                        value=float(inp["p1_brok_mo"]),
+                        step=100.0,
+                        help="Person 1's monthly contribution to a taxable brokerage account during working years, adding dollar-for-dollar to cost basis."
+                    )
                 with col5b:
                     st.markdown("**Person 2**")
-                    inp["p2_brok_start"] = st.number_input("P2 Brokerage Start Bal", value=float(inp["p2_brok_start"]), step=5000.0, disabled=is_single)
-                    inp["p2_brok_mo"] = st.number_input("P2 Brokerage Monthly ($)", value=float(inp["p2_brok_mo"]), step=100.0, disabled=is_single)
+                    inp["p2_brok_start"] = st.number_input(
+                        "P2 Brokerage Start Bal",
+                        value=float(inp["p2_brok_start"]),
+                        step=5000.0,
+                        disabled=is_single,
+                        help="Person 2's current taxable brokerage balance (also used as initial cost basis)."
+                    )
+                    inp["p2_brok_mo"] = st.number_input(
+                        "P2 Brokerage Monthly ($)",
+                        value=float(inp["p2_brok_mo"]),
+                        step=100.0,
+                        disabled=is_single,
+                        help="Person 2's monthly contribution to a taxable brokerage account during working years, adding dollar-for-dollar to cost basis."
+                    )
 
 
 def unpack_params(inp: Dict[str, Any], sidebar_params: Dict[str, Any]) -> Dict[str, Any]:

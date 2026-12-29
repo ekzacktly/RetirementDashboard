@@ -27,7 +27,7 @@ from tax_engine import (  # noqa: F401
     withdraw_proportional,
 )
 from ui.inputs import init_inputs, render_input_tabs, render_profile_download, unpack_params
-from ui.manual import render_financial_story_tab, render_manual_tab
+from ui.manual import render_manual_tab
 from ui.monte_carlo import render_monte_carlo_tab
 from ui.results import render_results
 from ui.sidebar import render_sidebar
@@ -47,10 +47,9 @@ if not getattr(sys, "testing", False):
 
     st.title("Auto-Optimized Retirement Engine")
 
-    tab1, tab2, tab3, tab4 = st.tabs([
+    tab1, tab2, tab3 = st.tabs([
         " Retirement Dashboard",
         " User Manual & Explainer",
-        " The Financial Story",
         " Monte Carlo Stress Test"
     ])
 
@@ -86,7 +85,4 @@ if not getattr(sys, "testing", False):
         render_manual_tab()
 
     with tab3:
-        render_financial_story_tab()
-
-    with tab4:
         render_monte_carlo_tab(params)

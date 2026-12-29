@@ -3,7 +3,7 @@
 ## Project Overview
 The **Auto-Optimized Retirement Dashboard** is an advanced, highly-interactive retirement simulation engine built with Python and Streamlit. It goes beyond standard compound interest calculators by meticulously simulating the U.S. tax code, IRS withdrawal rules (including RMDs and early withdrawal penalties), dynamic spending phases (the "Retirement Smile"), and optimized withdrawal waterfalls (taxable vs. pre-tax vs. post-tax). 
 
-Detailed information regarding the mathematical models, tax brackets, and withdrawal logic is available within the **User Manual** tab directly on the dashboard. Additionally, a dynamic **The Financial Story** tab provides a personalized, phase-by-phase narrative of your simulation to explain exactly how your money is being managed over time.
+Detailed information regarding the mathematical models, tax brackets, and withdrawal logic is available within the **User Manual** tab directly on the dashboard.
 
 ## Prerequisites
 * **Python:** 3.12.0

@@ -332,7 +332,11 @@ def render_results(df: pd.DataFrame, sim_results: Dict[str, Any], params: Dict[s
                     st.markdown(fmt_row("Brokerage", p1_brok_mo))
             with cont_col3:
                 st.markdown("**Total Household Monthly**")
-                st.metric("Total Monthly Saved", f"${total_saved:,.0f}")
+                st.metric(
+                    "Total Monthly Saved",
+                    f"${total_saved:,.0f}",
+                    help="Combined monthly employee contributions, employer matches, and flat employer contributions across all active accounts."
+                )
                 diff_sign = "+" if total_tax_differential_mo > 0 else "-"
                 st.markdown(f"- **Employee:** \\${total_employee:,.0f} | **Employer:** \\${total_employer:,.0f}{employer_breakdown}")
                 st.markdown(f"- **Tax Differential:** {diff_sign}\\${abs(total_tax_differential_mo):,.0f}/mo | **Tax Burden:** \\${total_tax_burden_mo:,.0f}/mo")
@@ -364,7 +368,11 @@ def render_results(df: pd.DataFrame, sim_results: Dict[str, Any], params: Dict[s
                     st.markdown(fmt_row("Brokerage", p2_brok_mo))
             with cont_col3:
                 st.markdown("**Total Household Monthly**")
-                st.metric("Total Monthly Saved", f"${total_saved:,.0f}")
+                st.metric(
+                    "Total Monthly Saved",
+                    f"${total_saved:,.0f}",
+                    help="Combined monthly employee contributions, employer matches, and flat employer contributions across all active accounts."
+                )
                 diff_sign = "+" if total_tax_differential_mo > 0 else "-"
                 st.markdown(f"- **Employee:** \\${total_employee:,.0f} | **Employer:** \\${total_employer:,.0f}{employer_breakdown}")
                 st.markdown(f"- **Tax Differential:** {diff_sign}\\${abs(total_tax_differential_mo):,.0f}/mo | **Tax Burden:** \\${total_tax_burden_mo:,.0f}/mo")
@@ -384,9 +392,21 @@ def render_results(df: pd.DataFrame, sim_results: Dict[str, Any], params: Dict[s
             ret_effective_rate = 0.0
 
         arb_col1, arb_col2, arb_col3 = st.columns(3)
-        arb_col1.metric("Current Federal Marginal Bracket", f"{current_marginal_rate:.1f}%")
-        arb_col2.metric("Upfront Federal Tax Savings", f"${tax_savings_yr:,.0f} / yr")
-        arb_col3.metric("Effective Retirement Tax Rate", f"{ret_effective_rate:.1f}%")
+        arb_col1.metric(
+            "Current Federal Marginal Bracket",
+            f"{current_marginal_rate:.1f}%",
+            help="Highest federal ordinary income tax bracket reached on current household taxable wages after pre-tax deductions."
+        )
+        arb_col2.metric(
+            "Upfront Federal Tax Savings",
+            f"${tax_savings_yr:,.0f} / yr",
+            help="Estimated annual federal income tax saved today from pre-tax 401(k) and Traditional IRA deductions."
+        )
+        arb_col3.metric(
+            "Effective Retirement Tax Rate",
+            f"{ret_effective_rate:.1f}%",
+            help="Total federal ordinary income tax paid in retirement divided by total Traditional account withdrawals."
+        )
 
         if current_marginal_rate > (ret_effective_rate + 2.0):
             st.success(f"**Tax Arbitrage Check:** Avoiding **{current_marginal_rate:.1f}%** now vs. **{ret_effective_rate:.1f}%** in retirement — Traditional contributions are highly efficient.")
@@ -405,24 +425,64 @@ def render_results(df: pd.DataFrame, sim_results: Dict[str, Any], params: Dict[s
                 st.rerun()
 
         with solve_c2:
-            st.metric("Max Spend (Die at $0)", f"${st.session_state.max_zero:,.0f}")
+            st.metric(
+                "Max Spend (Die at $0)",
+                f"${st.session_state.max_zero:,.0f}",
+                help="Maximum gross annual retirement income target that depletes the portfolio to $0 at your target lifespan."
+            )
         with solve_c3:
-            st.metric("Stable Spend (Preserve Principal)", f"${st.session_state.max_stable:,.0f}")
+            st.metric(
+                "Stable Spend (Preserve Principal)",
+                f"${st.session_state.max_stable:,.0f}",
+                help="Maximum gross annual retirement income target that ends at your target lifespan with the same balance you had at retirement."
+            )
 
         st.markdown("---")
         tax_col1, tax_col2, tax_col3, tax_col4 = st.columns(4)
         with tax_col1:
-            st.metric("Federal Tax (Living)", f"${tot_tax_living_val:,.0f}")
-            st.metric("Federal Cap Gains", f"${tot_tax_brokerage_val:,.0f}")
+            st.metric(
+                "Federal Tax (Living)",
+                f"${tot_tax_living_val:,.0f}",
+                help="Cumulative federal ordinary income tax paid in retirement to fund living expenses (excluding Roth conversion and RMD overflow taxes)."
+            )
+            st.metric(
+                "Federal Cap Gains",
+                f"${tot_tax_brokerage_val:,.0f}",
+                help="Cumulative federal long-term capital gains tax paid on taxable brokerage withdrawals in retirement."
+            )
         with tax_col2:
-            st.metric("State Tax (Retirement)", f"${tot_state_tax_retired_val:,.0f}")
-            st.metric("Early Penalties Paid", f"${tot_penalties_val:,.0f}")
+            st.metric(
+                "State Tax (Retirement)",
+                f"${tot_state_tax_retired_val:,.0f}",
+                help="Cumulative state income and capital gains taxes paid during retirement."
+            )
+            st.metric(
+                "Early Penalties Paid",
+                f"${tot_penalties_val:,.0f}",
+                help="Cumulative IRS early withdrawal penalties assessed on pre-tax withdrawals taken before the penalty-free age."
+            )
         with tax_col3:
-            st.metric("Tax-Free Roth Conversions", f"${tot_roth_conv_net_val:,.0f}")
-            st.metric("Medicare IRMAA Surcharges", f"${tot_irmaa_paid_val:,.0f}")
+            st.metric(
+                "Tax-Free Roth Conversions",
+                f"${tot_roth_conv_net_val:,.0f}",
+                help="Cumulative net surplus from levelized pre-tax withdrawals converted into Roth IRAs prior to RMD start age."
+            )
+            st.metric(
+                "Medicare IRMAA Surcharges",
+                f"${tot_irmaa_paid_val:,.0f}",
+                help="Cumulative Medicare Part B and Part D income-related surcharges paid at age 65+ when IRMAA modeling is enabled."
+            )
         with tax_col4:
-            st.metric("RMD Overflows to Brokerage", f"${tot_rmd_overflow_net_val:,.0f}")
-            st.metric("Taxes: RMD Overflows", f"${tot_tax_rmd_val:,.0f}")
+            st.metric(
+                "RMD Overflows to Brokerage",
+                f"${tot_rmd_overflow_net_val:,.0f}",
+                help="Cumulative net after-tax Required Minimum Distribution amounts exceeding spending needs that are swept into Taxable Brokerage."
+            )
+            st.metric(
+                "Taxes: RMD Overflows",
+                f"${tot_tax_rmd_val:,.0f}",
+                help="Estimated cumulative federal ordinary income tax attributable to RMD amounts exceeding your living expenses."
+            )
 
     with det_tab3:
         st.dataframe(df, use_container_width=True)
