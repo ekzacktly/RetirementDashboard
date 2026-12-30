@@ -412,7 +412,8 @@ def withdraw_from_dual_brokerage_dynamic(
     state_tax_dec: float,
     inf_mult: float,
     is_single_filer: bool,
-    allow_neg: bool
+    allow_neg: bool,
+    prior_gains: float = 0.0,
 ) -> Tuple[float, float, float, float, float, float, float, float, float]:
     total_bal = b1 + b2
 
@@ -439,21 +440,25 @@ def withdraw_from_dual_brokerage_dynamic(
     gr1 = max(0.0, (b1 - basis1) / b1) if b1 > 0 else 0.0
     gr2 = max(0.0, (b2 - basis2) / b2) if b2 > 0 else 0.0
 
-    base_ord_tax = calc_fed_tax(
-        ordinary_gross + calc_taxable_ss(ss_amount, ordinary_gross, is_single_filer),
-        inf_mult,
-        is_single_filer
+    base_ss_tax = calc_taxable_ss(ss_amount, ordinary_gross + prior_gains, is_single_filer)
+    base_ord_tax = calc_fed_tax(ordinary_gross + base_ss_tax, inf_mult, is_single_filer)
+    base_cg_tax = (
+        calc_fed_cg_tax(prior_gains, ordinary_gross + base_ss_tax, inf_mult, is_single_filer)
+        if prior_gains > 0.0
+        else 0.0
     )
 
     def net_yield(gross_draw: float) -> float:
         clamped_gross = min(gross_draw, total_bal)
         gains = clamped_gross * ((ratio1 * gr1) + (ratio2 * gr2))
 
-        new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + gains, is_single_filer)
+        new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + prior_gains + gains, is_single_filer)
         new_ord_tax = calc_fed_tax(ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
 
         marginal_ord_tax = new_ord_tax - base_ord_tax
-        fed_cg_tax = calc_fed_cg_tax(gains, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
+        fed_cg_tax = calc_fed_cg_tax(
+            prior_gains + gains, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer
+        ) - base_cg_tax
         state_cg_tax = gains * state_tax_dec
 
         return gross_draw - fed_cg_tax - state_cg_tax - marginal_ord_tax
@@ -497,11 +502,13 @@ def withdraw_from_dual_brokerage_dynamic(
         d2_draw = target_gross * ratio2
         gains_realized = (d1_draw * gr1) + (d2_draw * gr2)
 
-        new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + gains_realized, is_single_filer)
+        new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + prior_gains + gains_realized, is_single_filer)
         new_ord_tax = calc_fed_tax(ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
         marginal_ord = new_ord_tax - base_ord_tax
 
-        fed_tax = calc_fed_cg_tax(gains_realized, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
+        fed_tax = calc_fed_cg_tax(
+            prior_gains + gains_realized, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer
+        ) - base_cg_tax
         state_tax = gains_realized * state_tax_dec
         net_provided = net_needed
     else:
@@ -510,11 +517,13 @@ def withdraw_from_dual_brokerage_dynamic(
         d2_draw = b2
         gains_realized = (d1_draw * gr1) + (d2_draw * gr2)
 
-        new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + gains_realized, is_single_filer)
+        new_taxable_ss = calc_taxable_ss(ss_amount, ordinary_gross + prior_gains + gains_realized, is_single_filer)
         new_ord_tax = calc_fed_tax(ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
         marginal_ord = new_ord_tax - base_ord_tax
 
-        fed_tax = calc_fed_cg_tax(gains_realized, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer)
+        fed_tax = calc_fed_cg_tax(
+            prior_gains + gains_realized, ordinary_gross + new_taxable_ss, inf_mult, is_single_filer
+        ) - base_cg_tax
         state_tax = gains_realized * state_tax_dec
         net_provided = max_net
 

@@ -695,6 +695,7 @@ def _simulate_candidate_year(
                     inf_mult,
                     is_single,
                     False,
+                    gains_realized,
                 )
                 brok_out += net_got + cg_f + cg_s + m_ord
                 fed_cg_tax += cg_f
